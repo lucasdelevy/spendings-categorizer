@@ -13,7 +13,9 @@ import {
   createCategoryEntry,
   applyCategoryConfig,
   recategorizeRemovedCategories,
+  removeTransactionsMatchingIgnore,
 } from "../services/categoryService.js";
+import { normalizeIgnorePattern } from "../services/ignoreMatch.js";
 import { getMonthStatements } from "../services/statementService.js";
 import { clampLimitAlertPercent } from "../services/limitAlertService.js";
 import { deleteDevice, normalizeDeviceToken, upsertDevice } from "../services/deviceService.js";
@@ -231,56 +233,39 @@ async function handleIgnore(
   user: JWTPayload,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
-  const body = JSON.parse(event.body || "{}");
-  const { statementId, transactionIndex } = body;
+  try {
+    const body = JSON.parse(event.body || "{}");
+    const { statementId, transactionIndex } = body;
 
-  if (!statementId || transactionIndex === undefined) {
-    return respond(400, { error: "statementId and transactionIndex are required" }, origin);
-  }
-
-  const userRecord = await getUser(user.userId);
-  const familyId = userRecord?.familyId;
-
-  const { record, localIdx } = await resolveTransaction(statementId, transactionIndex, user.userId, familyId);
-
-  if (!record) {
-    return respond(404, { error: "Statement not found" }, origin);
-  }
-
-  const tx = record.transactions[localIdx];
-  const pattern = tx.originalDescription;
-
-  record.transactions.splice(localIdx, 1);
-
-  let totalIn = 0;
-  let totalOut = 0;
-  const catMap = new Map<string, { category: string; total: number; count: number }>();
-  for (const t of record.transactions) {
-    if (t.amount >= 0) totalIn += t.amount;
-    else totalOut += t.amount;
-    const existing = catMap.get(t.category);
-    if (existing) {
-      existing.total += t.amount;
-      existing.count += 1;
-    } else {
-      catMap.set(t.category, { category: t.category, total: t.amount, count: 1 });
+    if (!statementId || transactionIndex === undefined) {
+      return respond(400, { error: "statementId and transactionIndex are required" }, origin);
     }
+
+    const userRecord = await getUser(user.userId);
+    const familyId = userRecord?.familyId;
+
+    const { record, localIdx } = await resolveTransaction(statementId, transactionIndex, user.userId, familyId);
+
+    if (!record) {
+      return respond(404, { error: "Statement not found" }, origin);
+    }
+
+    const pattern = normalizeIgnorePattern(record.transactions[localIdx].originalDescription ?? "");
+    if (!pattern) {
+      return respond(400, { error: "Transaction has no description to ignore" }, origin);
+    }
+
+    // Persist the rule first so a later statement write failure still leaves
+    // future imports ignored. Then remove every matching transaction.
+    await addIgnorePattern(user.userId, familyId, pattern);
+    const removed = await removeTransactionsMatchingIgnore(user.userId, familyId, pattern);
+
+    return respond(200, { message: "Ignored", pattern, removed }, origin);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to ignore transaction";
+    console.error("handleIgnore failed", err);
+    return respond(500, { error: message }, origin);
   }
-  record.summary = {
-    ...record.summary,
-    totalIn,
-    totalOut,
-    balance: totalIn + totalOut,
-    categories: Array.from(catMap.values()),
-  };
-
-  await docClient.send(
-    new PutCommand({ TableName: TABLE_NAME, Item: record }),
-  );
-
-  await addIgnorePattern(user.userId, familyId, pattern);
-
-  return respond(200, { message: "Ignored" }, origin);
 }
 
 async function handleHide(

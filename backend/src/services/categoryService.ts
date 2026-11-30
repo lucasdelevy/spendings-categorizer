@@ -1,10 +1,17 @@
 import { PutCommand, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { docClient, TABLE_NAME } from "./dynamoClient.js";
 import { buildDefaultConfig, FALLBACK_CATEGORY } from "../defaults/categories.js";
-import type { CategoryConfigRecord, CategoryEntry, StatementRecord, TransactionItem } from "../types.js";
+import type { CategoryConfigRecord, CategoryEntry, TransactionItem } from "../types.js";
 import { getMonthStatements, listStatements } from "./statementService.js";
 import { isRefund } from "./refunds.js";
 import { matchCategory } from "./categoryMatch.js";
+import {
+  applyIgnoreListToStatements,
+  applyIgnorePatternToStatements,
+  buildIgnoreListUpdate,
+  normalizeIgnorePattern,
+  recomputeStatementSummary,
+} from "./ignoreMatch.js";
 
 export { FALLBACK_CATEGORY, matchCategory };
 
@@ -170,21 +177,37 @@ export async function addIgnorePattern(
   pattern: string,
 ): Promise<void> {
   const config = await getConfig(userId, familyId);
-  const lower = pattern.toLowerCase();
+  const lower = normalizeIgnorePattern(pattern);
+  if (!lower) return;
   if (config.ignore.includes(lower)) return;
   config.ignore.push(lower);
 
+  const update = buildIgnoreListUpdate(config.ignore);
   await docClient.send(
     new UpdateCommand({
       TableName: TABLE_NAME,
       Key: { PK: pk(userId, familyId), SK: "CATCONFIG" },
-      UpdateExpression: "SET ignore = :val, updatedAt = :now",
-      ExpressionAttributeValues: {
-        ":val": config.ignore,
-        ":now": new Date().toISOString(),
-      },
+      ...update,
     }),
   );
+}
+
+export async function removeTransactionsMatchingIgnore(
+  userId: string,
+  familyId: string | undefined,
+  pattern: string,
+): Promise<number> {
+  const records = await listStatements(userId, familyId);
+  const { records: updated, removed } = applyIgnorePatternToStatements(records, pattern);
+  if (removed === 0) return 0;
+
+  for (let i = 0; i < records.length; i++) {
+    if (updated[i].transactions === records[i].transactions) continue;
+    await docClient.send(
+      new PutCommand({ TableName: TABLE_NAME, Item: updated[i] }),
+    );
+  }
+  return removed;
 }
 
 export async function createCategoryEntry(
@@ -225,12 +248,14 @@ export async function applyCategoryConfig(
   const config = await getConfig(userId, familyId);
 
   const records = await getMonthStatements(userId, yearMonth, familyId);
+  const stripped = applyIgnoreListToStatements(records, config.ignore ?? []);
 
-  let totalChanged = 0;
+  let totalChanged = stripped.removed;
 
-  for (const record of records) {
-    let changed = false;
-    let summaryDirty = false;
+  for (const record of stripped.records) {
+    const original = records.find((r) => r.PK === record.PK && r.SK === record.SK);
+    let changed = Boolean(original && original.transactions !== record.transactions);
+    let summaryDirty = changed;
     for (const tx of record.transactions) {
       const newCat = categorizeTransaction(tx, config);
       if (newCat !== tx.category) {
@@ -249,7 +274,7 @@ export async function applyCategoryConfig(
       }
     }
     if (summaryDirty) {
-      record.summary = recomputeSummary(record);
+      record.summary = recomputeStatementSummary(record);
     }
     if (changed) {
       await docClient.send(
@@ -259,38 +284,6 @@ export async function applyCategoryConfig(
   }
 
   return totalChanged;
-}
-
-function recomputeSummary(record: StatementRecord): StatementRecord["summary"] {
-  let totalIn = 0;
-  let totalOut = 0;
-  const catMap = new Map<string, { category: string; total: number; count: number }>();
-  for (const t of record.transactions) {
-    if (!t.hidden) {
-      if (t.amount >= 0) totalIn += t.amount;
-      else totalOut += t.amount;
-    }
-    const existing = catMap.get(t.category);
-    if (existing) {
-      if (!t.hidden) {
-        existing.total += t.amount;
-        existing.count += 1;
-      }
-    } else {
-      catMap.set(t.category, {
-        category: t.category,
-        total: t.hidden ? 0 : t.amount,
-        count: t.hidden ? 0 : 1,
-      });
-    }
-  }
-  return {
-    ...record.summary,
-    totalIn,
-    totalOut,
-    balance: totalIn + totalOut,
-    categories: Array.from(catMap.values()),
-  };
 }
 
 export async function recategorizeRemovedCategories(
@@ -319,7 +312,7 @@ export async function recategorizeRemovedCategories(
       }
     }
     if (changed) {
-      record.summary = recomputeSummary(record);
+      record.summary = recomputeStatementSummary(record);
       await docClient.send(
         new PutCommand({ TableName: TABLE_NAME, Item: record }),
       );

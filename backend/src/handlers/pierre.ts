@@ -7,6 +7,7 @@ import { requireFamilyManager } from "../services/familyAuth.js";
 import { getMonthStatements, saveStatement } from "../services/statementService.js";
 import { getConfig } from "../services/categoryService.js";
 import { matchCategory } from "../services/categoryMatch.js";
+import { shouldIgnoreDescription } from "../services/ignoreMatch.js";
 import {
   fetchTransactions,
   triggerManualSync,
@@ -222,8 +223,11 @@ async function syncBatch(
     if (newTransactions.length === 0) continue;
 
     const categorized = newTransactions
+      .filter((tx) => !shouldIgnoreDescription(tx.originalDescription ?? "", config.ignore ?? []))
       .map((tx) => ({ ...tx, category: matchCategory(tx.originalDescription, config) }))
       .map((tx) => applyRenameRules(tx, config.rename));
+
+    if (categorized.length === 0) continue;
 
     const bankTxs = categorized.filter((tx) => tx.source === "bank");
     const cardTxs = categorized.filter((tx) => tx.source === "card");
@@ -260,7 +264,7 @@ async function syncBatch(
     }
 
     await Promise.all(saves);
-    totalImported += newTransactions.length;
+    totalImported += categorized.length;
   }
 
   return { imported: totalImported, duplicates: totalDupes };

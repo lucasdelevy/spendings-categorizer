@@ -34,6 +34,7 @@ export interface RenamePayload {
 
 export interface IgnorePayload {
   globalIndex: number;
+  originalDescription: string;
 }
 
 interface Props {
@@ -105,7 +106,7 @@ export default function TransactionActionModal({
 
   const handleIgnore = () => {
     setLoading(true);
-    onIgnore({ globalIndex });
+    onIgnore({ globalIndex, originalDescription: transaction.originalDescription });
   };
 
   const tabs: Tab[] = ["recategorize", "rename", "ignore"];

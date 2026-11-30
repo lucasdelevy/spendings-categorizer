@@ -19,7 +19,7 @@ import {
 import { formatBRL } from "../i18n";
 import { useTheme } from "../theme/ThemeContext";
 import TransactionActionModal from "./TransactionActionModal";
-import type { RecategorizePayload } from "./TransactionActionModal";
+import type { IgnorePayload, RecategorizePayload } from "./TransactionActionModal";
 import TransactionFilters, {
   EMPTY_FILTERS,
   collectOwners,
@@ -31,7 +31,7 @@ import { getCardLayout, TransactionCardList } from "./TransactionCards";
 import { Button, Card } from "./ui";
 
 export type TransactionTableMode = "all" | "byCategory";
-export type { RecategorizePayload };
+export type { IgnorePayload, RecategorizePayload };
 
 interface Props {
   categories: CategorySummary[];
@@ -42,7 +42,7 @@ interface Props {
   accounts?: Account[];
   onRecategorize?: (payload: RecategorizePayload) => void;
   onRename?: (payload: { globalIndex: number; newPayeeName: string }) => void;
-  onIgnore?: (payload: { globalIndex: number }) => void;
+  onIgnore?: (payload: IgnorePayload) => void;
   onHide?: (payload: { globalIndex: number }) => void;
 }
 

@@ -5,6 +5,7 @@ import type { EngineConfig } from "./categories";
 import { compareDatesDesc } from "../utils/dates";
 import { cleanPayeeName } from "../utils/payee";
 import { isRefund } from "./refunds";
+import { shouldIgnoreDescription } from "./ignore";
 
 const INSTALLMENT_RE = / - Parcela (\d+\/\d+)$/i;
 
@@ -22,11 +23,6 @@ function categorize(title: string, cats: Record<string, string[]>): string {
     }
   }
   return bestCategory || FALLBACK_CATEGORY;
-}
-
-function shouldIgnore(title: string, ignoreList: string[]): boolean {
-  const lower = title.toLowerCase();
-  return ignoreList.some((term) => lower.includes(term));
 }
 
 function extractInstallment(title: string): [string, string] {
@@ -69,7 +65,7 @@ export function processCardCSV(
 
   for (const row of rows) {
     const title = (row[colTitle] ?? "").trim();
-    if (!title || shouldIgnore(title, ignoreList)) continue;
+    if (!title || shouldIgnoreDescription(title, ignoreList)) continue;
 
     const rawAmount = (row[colAmount] ?? "").trim().replace(",", "");
     const parsed = rawAmount ? parseFloat(rawAmount) : 0;

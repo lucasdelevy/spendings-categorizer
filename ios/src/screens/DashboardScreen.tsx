@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Modal, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -45,11 +45,20 @@ export default function DashboardScreen() {
     result: remoteResult,
     dataSource,
     error,
+    setError,
     loadSavedMonths,
     loadMonthFromRemote,
     monthCache,
+    setResult,
     setSelectedMonth,
   } = useDashboard(!!user);
+  const [toast, setToast] = useState<{ message: string; variant: "success" | "error" } | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = setTimeout(() => setToast(null), toast.variant === "error" ? 8000 : 4000);
+    return () => clearTimeout(timeout);
+  }, [toast]);
   const { familyFiles, localResult, handleFamilyFiles, clearLocal } = useLocalPreview(catConfig);
   const [chartTab, setChartTab] = useState<"category" | "daily">("category");
   const [txTab, setTxTab] = useState<"all" | "byCategory">("all");
@@ -69,6 +78,14 @@ export default function DashboardScreen() {
     refreshConfig,
     reloadMonth,
     canManage,
+    {
+      result: remoteResult,
+      setResult,
+      monthCache,
+      setError,
+      showToast: setToast,
+      t,
+    },
   );
 
   const handleSaved = async (ym: string) => {
@@ -131,6 +148,21 @@ export default function DashboardScreen() {
   }
 
   return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {toast && (
+        <View
+          style={[
+            styles.toast,
+            toast.variant === "error"
+              ? { backgroundColor: colors.dangerBg, borderColor: colors.dangerBorder }
+              : { backgroundColor: colors.successBg, borderColor: colors.successBorder },
+          ]}
+        >
+          <Text style={{ color: toast.variant === "error" ? colors.danger : colors.success }}>
+            {toast.message}
+          </Text>
+        </View>
+      )}
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       refreshControl={
@@ -251,11 +283,23 @@ export default function DashboardScreen() {
         </View>
       )}
     </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   container: { flex: 1, padding: 16 },
+  toast: {
+    position: "absolute",
+    top: 8,
+    left: 16,
+    right: 16,
+    zIndex: 50,
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
   errorBox: { padding: 12, borderRadius: 8, borderWidth: 1, marginBottom: 12 },
   results: { marginTop: 8, gap: 16 },
   breach: {

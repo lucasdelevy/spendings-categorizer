@@ -322,6 +322,8 @@ const en = {
       "By ignoring, this transaction will be removed from the saved statement and the description will be added to the ignore list. Future imports with the same description will be automatically ignored.",
     descriptionToIgnore: "Description to ignore",
     confirmAndRemove: "Confirm and remove",
+    ignoredBanner:
+      "This transaction and similar ones will be ignored from now on.",
   },
 
   about: {

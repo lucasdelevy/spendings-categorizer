@@ -1,6 +1,16 @@
-import { useCallback } from "react";
+import { useCallback, type MutableRefObject } from "react";
+import { removeIgnoredFromResult, type StatementResult } from "@aletheia/shared";
 import { api } from "../auth/api";
-import type { RecategorizePayload } from "../components/TransactionTable";
+import type { IgnorePayload, RecategorizePayload } from "../components/TransactionTable";
+
+interface IgnoreHelpers {
+  result: StatementResult | null;
+  setResult: (result: StatementResult | null) => void;
+  monthCache: MutableRefObject<Map<string, StatementResult>>;
+  setError: (message: string | null) => void;
+  showToast: (toast: { message: string; variant: "success" | "error" }) => void;
+  t: (key: string) => string;
+}
 
 export function useTransactionActions(
   selectedMonth: string,
@@ -8,6 +18,7 @@ export function useTransactionActions(
   refreshConfig: () => Promise<void>,
   reloadMonth: () => Promise<void>,
   canManage = true,
+  helpers?: IgnoreHelpers,
 ) {
   const statementId = `${selectedMonth}#family`;
   const enabled = dataSource === "remote" && canManage;
@@ -15,52 +26,79 @@ export function useTransactionActions(
   const handleRecategorize = useCallback(
     async (payload: RecategorizePayload) => {
       if (!enabled) return;
-      await api.post("/categories/recategorize", {
-        statementId,
-        transactionIndex: payload.globalIndex,
-        newCategory: payload.newCategory,
-        keyword: payload.keyword,
-        createCategory: payload.createCategory,
-        color: payload.color,
-        applyToSimilar: payload.applyToSimilar,
-      });
-      await refreshConfig();
-      await reloadMonth();
+      try {
+        await api.post("/categories/recategorize", {
+          statementId,
+          transactionIndex: payload.globalIndex,
+          newCategory: payload.newCategory,
+          keyword: payload.keyword,
+          createCategory: payload.createCategory,
+          color: payload.color,
+          applyToSimilar: payload.applyToSimilar,
+        });
+        await refreshConfig();
+        await reloadMonth();
+      } catch (e) {
+        helpers?.setError(e instanceof Error ? e.message : helpers.t("error.recategorize"));
+      }
     },
-    [enabled, statementId, refreshConfig, reloadMonth],
+    [enabled, statementId, refreshConfig, reloadMonth, helpers],
   );
 
   const handleRename = useCallback(
     async (payload: { globalIndex: number; newPayeeName: string }) => {
       if (!enabled) return;
-      await api.post("/categories/rename", {
-        statementId,
-        transactionIndex: payload.globalIndex,
-        newPayeeName: payload.newPayeeName,
-      });
-      await refreshConfig();
-      await reloadMonth();
+      try {
+        await api.post("/categories/rename", {
+          statementId,
+          transactionIndex: payload.globalIndex,
+          newPayeeName: payload.newPayeeName,
+        });
+        await refreshConfig();
+        await reloadMonth();
+      } catch (e) {
+        helpers?.setError(e instanceof Error ? e.message : helpers.t("error.rename"));
+      }
     },
-    [enabled, statementId, refreshConfig, reloadMonth],
+    [enabled, statementId, refreshConfig, reloadMonth, helpers],
   );
 
   const handleIgnore = useCallback(
-    async (payload: { globalIndex: number }) => {
-      if (!enabled) return;
-      await api.post("/categories/ignore", { statementId, transactionIndex: payload.globalIndex });
-      await refreshConfig();
-      await reloadMonth();
+    async (payload: IgnorePayload) => {
+      if (!enabled || !helpers?.result) return;
+      const previous = helpers.result;
+      const next = removeIgnoredFromResult(previous, payload.originalDescription);
+      helpers.setResult(next);
+      helpers.monthCache.current.set(selectedMonth, next);
+      helpers.setError(null);
+      helpers.showToast({ message: helpers.t("modal.ignoredBanner"), variant: "success" });
+      try {
+        await api.post("/categories/ignore", { statementId, transactionIndex: payload.globalIndex });
+        await refreshConfig();
+        helpers.monthCache.current.delete(selectedMonth);
+        await reloadMonth();
+      } catch (e) {
+        helpers.setResult(previous);
+        helpers.monthCache.current.set(selectedMonth, previous);
+        const message = e instanceof Error ? e.message : helpers.t("error.ignoreTransaction");
+        helpers.setError(message);
+        helpers.showToast({ message, variant: "error" });
+      }
     },
-    [enabled, statementId, refreshConfig, reloadMonth],
+    [enabled, statementId, refreshConfig, reloadMonth, helpers, selectedMonth],
   );
 
   const handleHide = useCallback(
     async (payload: { globalIndex: number }) => {
       if (!enabled) return;
-      await api.post("/categories/hide", { statementId, transactionIndex: payload.globalIndex });
-      await reloadMonth();
+      try {
+        await api.post("/categories/hide", { statementId, transactionIndex: payload.globalIndex });
+        await reloadMonth();
+      } catch (e) {
+        helpers?.setError(e instanceof Error ? e.message : helpers.t("error.hideTransaction"));
+      }
     },
-    [enabled, statementId, reloadMonth],
+    [enabled, statementId, reloadMonth, helpers],
   );
 
   return {

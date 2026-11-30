@@ -328,6 +328,8 @@ const ptBR = {
       "Ao ignorar, esta transação será removida do extrato salvo e a descrição será adicionada à lista de ignorados. Importações futuras com a mesma descrição serão automaticamente ignoradas.",
     descriptionToIgnore: "Descrição a ignorar",
     confirmAndRemove: "Confirmar e remover",
+    ignoredBanner:
+      "Esta transação e outras semelhantes serão ignoradas a partir de agora.",
   },
 
   about: {

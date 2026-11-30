@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { StatementType, StatementResult, CategorySummary, CategoryConfig } from "@aletheia/shared";
-import { limitProgress, parseCSV, processBankCSV, processCardCSV, processFamilyStatements, toEngineConfig, compareDatesDesc } from "@aletheia/shared";
+import { limitProgress, parseCSV, processBankCSV, processCardCSV, processFamilyStatements, toEngineConfig, compareDatesDesc, removeIgnoredFromResult } from "@aletheia/shared";
 import { useCategoryConfig } from "./hooks/useCategoryConfig";
 import { useAuth } from "./auth/AuthContext";
 import { canManageFamily } from "./auth/permissions";
@@ -25,6 +25,8 @@ import SpendingPieChart from "./components/SpendingPieChart";
 import DailySpendingChart from "./components/DailySpendingChart";
 import TransactionTable from "./components/TransactionTable";
 import type { HidePayload } from "./components/TransactionTable";
+import type { IgnorePayload } from "./components/TransactionActionModal";
+import ActionToast from "./components/ActionToast";
 import SideMenu from "./components/SideMenu";
 import OpenFinanceExpiredBanner from "./components/OpenFinanceExpiredBanner";
 
@@ -115,6 +117,7 @@ export default function App() {
   const [familyFiles, setFamilyFiles] = useState<DetectedFile[]>([]);
   const [loadingData, setLoadingData] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; variant: "success" | "error" } | null>(null);
   const [showManage, setShowManage] = useState(false);
   const [showFamily, setShowFamily] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
@@ -195,6 +198,12 @@ export default function App() {
     }
     loadMonthFromRemote(selectedMonth);
   }, [user, selectedMonth, monthHasData, loadMonthFromRemote]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(null), toast.variant === "error" ? 8000 : 4000);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
 
   const handleFamilyFiles = useCallback((files: DetectedFile[]) => {
     setError(null);
@@ -315,10 +324,14 @@ export default function App() {
     }
   }, [result, dataSource, selectedMonth, refreshConfig, loadMonthFromRemote]);
 
-  const handleIgnore = useCallback(async (payload: {
-    globalIndex: number;
-  }) => {
+  const handleIgnore = useCallback(async (payload: IgnorePayload) => {
     if (!result || dataSource !== "remote") return;
+    const previous = result;
+    const next = removeIgnoredFromResult(result, payload.originalDescription);
+    setResult(next);
+    monthCache.current.set(selectedMonth, next);
+    setError(null);
+    setToast({ message: t("modal.ignoredBanner"), variant: "success" });
     try {
       await api.post("/categories/ignore", {
         statementId: `${selectedMonth}#family`,
@@ -328,9 +341,13 @@ export default function App() {
       monthCache.current.delete(selectedMonth);
       await loadMonthFromRemote(selectedMonth, true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("error.ignoreTransaction"));
+      setResult(previous);
+      monthCache.current.set(selectedMonth, previous);
+      const message = e instanceof Error ? e.message : t("error.ignoreTransaction");
+      setError(message);
+      setToast({ message, variant: "error" });
     }
-  }, [result, dataSource, selectedMonth, refreshConfig, loadMonthFromRemote]);
+  }, [result, dataSource, selectedMonth, refreshConfig, loadMonthFromRemote, t]);
 
   const handleHide = useCallback(async (payload: HidePayload) => {
     if (!result || dataSource !== "remote") return;
@@ -396,6 +413,13 @@ export default function App() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      {toast && (
+        <ActionToast
+          message={toast.message}
+          variant={toast.variant}
+          onDismiss={() => setToast(null)}
+        />
+      )}
       <SideMenu
         open={sideMenuOpen}
         onClose={() => setSideMenuOpen(false)}

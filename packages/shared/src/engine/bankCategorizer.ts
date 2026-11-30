@@ -5,6 +5,7 @@ import type { EngineConfig } from "./categories";
 import { compareDatesDesc } from "../utils/dates";
 import { cleanPayeeName } from "../utils/payee";
 import { normalizeRefundSign } from "./refunds";
+import { shouldIgnoreDescription } from "./ignore";
 
 function categorize(description: string, cats: Record<string, string[]>): string {
   const lower = description.toLowerCase();
@@ -20,11 +21,6 @@ function categorize(description: string, cats: Record<string, string[]>): string
     }
   }
   return bestCategory || FALLBACK_CATEGORY;
-}
-
-function shouldIgnore(description: string, ignoreList: string[]): boolean {
-  const lower = description.toLowerCase();
-  return ignoreList.some((term) => lower.includes(term));
 }
 
 function parseBrazilianAmount(raw: string): number {
@@ -85,7 +81,7 @@ export function processBankCSV(
 
   for (const row of rows) {
     const desc = (row[colDesc] ?? "").trim();
-    if (!desc || shouldIgnore(desc, ignoreList)) continue;
+    if (!desc || shouldIgnoreDescription(desc, ignoreList)) continue;
 
     const rawAmount = parseBrazilianAmount(row[colValor] ?? "");
     const amount = normalizeRefundSign(desc, rawAmount);
