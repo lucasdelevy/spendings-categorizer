@@ -18,16 +18,21 @@ export async function openPierreApiKeyPage(): Promise<void> {
 
 interface Props {
   accounts: Account[];
+  pluggyReconnectNames?: string[];
   onManageAccounts?: () => void;
 }
 
-export default function OpenFinanceExpiredBanner({ accounts, onManageAccounts }: Props) {
+export default function OpenFinanceExpiredBanner({
+  accounts,
+  pluggyReconnectNames = [],
+  onManageAccounts,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const expired = expiredApiKeyAccounts(accounts);
-  if (expired.length === 0) return null;
+  if (expired.length === 0 && pluggyReconnectNames.length === 0) return null;
 
-  const names = expired.map((a) => a.name).join(", ");
+  const names = [...expired.map((a) => a.name), ...pluggyReconnectNames].join(", ");
 
   return (
     <View
@@ -38,28 +43,32 @@ export default function OpenFinanceExpiredBanner({ accounts, onManageAccounts }:
     >
       <Ionicons name="warning-outline" size={20} color={colors.danger} style={styles.icon} />
       <View style={styles.copy}>
-        <Text style={[styles.title, { color: colors.danger }]}>
-          {t("accounts.apiKeyExpiredBanner")}
-        </Text>
-        <Text style={[styles.body, { color: colors.danger }]}>
-          {t("accounts.apiKeyExpiredBody", { names })}
-        </Text>
-        <View style={styles.actions}>
-          <Button
-            compact
-            label={t("accounts.getNewPierreKey")}
-            onPress={() => {
-              void openPierreApiKeyPage();
-            }}
-          />
-          {onManageAccounts ? (
-            <Pressable onPress={onManageAccounts} hitSlop={8}>
-              <Text style={[styles.link, { color: colors.danger }]}>
-                {t("accounts.pasteKeyOnAccount")}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
+          <Text style={[styles.title, { color: colors.danger }]}>
+            {expired.length > 0 ? t("accounts.apiKeyExpiredBanner") : t("accounts.pluggyReconnectBanner")}
+          </Text>
+          <Text style={[styles.body, { color: colors.danger }]}>
+            {expired.length > 0
+              ? t("accounts.apiKeyExpiredBody", { names })
+              : t("accounts.pluggyReconnectBody", { names })}
+          </Text>
+          <View style={styles.actions}>
+            {expired.length > 0 ? (
+              <Button
+                compact
+                label={t("accounts.getNewPierreKey")}
+                onPress={() => {
+                  void openPierreApiKeyPage();
+                }}
+              />
+            ) : null}
+            {onManageAccounts ? (
+              <Pressable onPress={onManageAccounts} hitSlop={8}>
+                <Text style={[styles.link, { color: colors.danger }]}>
+                  {expired.length > 0 ? t("accounts.pasteKeyOnAccount") : t("accounts.pluggyReconnect")}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
       </View>
     </View>
   );

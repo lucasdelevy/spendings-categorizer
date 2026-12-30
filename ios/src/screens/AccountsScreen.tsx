@@ -17,7 +17,15 @@ import OpenFinanceExpiredBanner, {
   openPierreApiKeyPage,
 } from "../components/OpenFinanceExpiredBanner";
 import { Button, TextField } from "../components/ui";
+import PluggyConnectModal from "../components/PluggyConnectModal";
 import { useAccounts } from "../hooks/useAccounts";
+import {
+  createPluggyToken,
+  deletePluggyItem,
+  registerPluggyItem,
+  syncPluggy,
+  usePluggyConnections,
+} from "../hooks/usePluggyConnections";
 import { useTheme } from "../theme/ThemeContext";
 
 const FIELD_SCREEN_TOP = 140;
@@ -34,6 +42,9 @@ export default function AccountsScreen() {
   const { user } = useAuth();
   const canManage = canManageFamily(user);
   const { accounts, loading, refresh, update } = useAccounts(true);
+  const { connections, refresh: refreshConnections } = usePluggyConnections();
+  const [connectToken, setConnectToken] = useState<string | null>(null);
+  const [updateItemId, setUpdateItemId] = useState<string | undefined>();
   const [keyDrafts, setKeyDrafts] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -46,12 +57,36 @@ export default function AccountsScreen() {
   useFocusEffect(
     useCallback(() => {
       void refresh({ silent: true });
-    }, [refresh]),
+      void refreshConnections();
+    }, [refresh, refreshConnections]),
   );
 
   const syncAndRefresh = async () => {
     await api.post("/pierre/sync").catch(() => undefined);
+    await syncPluggy().catch(() => undefined);
     await refresh({ silent: true });
+    await refreshConnections();
+  };
+
+  const openConnect = async (itemId?: string) => {
+    setError(null);
+    try {
+      const token = await createPluggyToken(itemId);
+      setUpdateItemId(itemId);
+      setConnectToken(token);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("accounts.pluggyConnectFailed"));
+    }
+  };
+
+  const onConnectSuccess = async (itemId: string) => {
+    setConnectToken(null);
+    try {
+      await registerPluggyItem(itemId);
+      await syncAndRefresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("accounts.pluggyConnectFailed"));
+    }
   };
 
   const onPullRefresh = async () => {
@@ -135,7 +170,64 @@ export default function AccountsScreen() {
         <Text style={[styles.heading, { color: colors.text }]}>{t("app.accounts")}</Text>
       </View>
 
-      <OpenFinanceExpiredBanner accounts={accounts} />
+      <OpenFinanceExpiredBanner
+        accounts={accounts}
+        pluggyReconnectNames={connections
+          .filter((c) => c.needsReconnect)
+          .map((c) => c.connectorName || c.itemId)}
+      />
+
+      {canManage && (
+        <View style={styles.pluggyActions}>
+          <Button compact label={t("accounts.pluggyConnect")} onPress={() => void openConnect()} />
+          <Button
+            compact
+            label={t("accounts.pluggySync")}
+            onPress={() => {
+              void syncAndRefresh();
+            }}
+          />
+        </View>
+      )}
+      {connections.length === 0 ? (
+        <Text style={{ color: colors.textMuted, marginBottom: 12 }}>{t("accounts.pluggyEmpty")}</Text>
+      ) : (
+        connections.map((connection) => (
+          <View
+            key={connection.itemId}
+            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Text style={[styles.name, { color: colors.text }]}>
+              {connection.connectorName || connection.itemId}
+            </Text>
+            <Text style={{ color: connection.needsReconnect ? colors.danger : colors.textMuted, fontSize: 12 }}>
+              {connection.needsReconnect ? t("accounts.pluggyNeedsReconnect") : connection.status}
+            </Text>
+            {canManage && (
+              <View style={styles.pluggyActions}>
+                {connection.needsReconnect && (
+                  <Button
+                    compact
+                    label={t("accounts.pluggyReconnect")}
+                    onPress={() => void openConnect(connection.itemId)}
+                  />
+                )}
+                <Button
+                  compact
+                  label={t("accounts.pluggyDisconnect")}
+                  onPress={() => {
+                    void deletePluggyItem(connection.itemId)
+                      .then(() => refreshConnections())
+                      .catch((e) =>
+                        setError(e instanceof Error ? e.message : t("accounts.pluggyDisconnectFailed")),
+                      );
+                  }}
+                />
+              </View>
+            )}
+          </View>
+        ))
+      )}
 
       {error && (
         <Text style={{ color: colors.danger, marginBottom: 12 }}>{error}</Text>
@@ -247,6 +339,18 @@ export default function AccountsScreen() {
       {accounts.length === 0 && !loading && (
         <Text style={{ color: colors.textMuted }}>{t("accounts.empty", "No accounts yet")}</Text>
       )}
+      <PluggyConnectModal
+        connectToken={connectToken}
+        updateItem={updateItemId}
+        onSuccess={(itemId) => {
+          void onConnectSuccess(itemId);
+        }}
+        onError={(message) => {
+          setConnectToken(null);
+          setError(message || t("accounts.pluggyConnectFailed"));
+        }}
+        onClose={() => setConnectToken(null)}
+      />
     </ScrollView>
   );
 }
@@ -263,4 +367,5 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 11, fontWeight: "700", textTransform: "uppercase" },
   reconnect: { marginTop: 10, gap: 10 },
   paste: { gap: 10 },
+  pluggyActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
 });

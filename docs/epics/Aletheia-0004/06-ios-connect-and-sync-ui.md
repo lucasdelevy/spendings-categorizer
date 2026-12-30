@@ -1,7 +1,7 @@
 # Task 06 — iOS connect and sync UI
 
 **Epic:** [Aletheia-0004](./Aletheia-0004.md)  
-**Status:** Pending  
+**Status:** Done  
 **Depends on:** [05-web-connect-and-sync-ui.md](./05-web-connect-and-sync-ui.md)
 
 ## Description
@@ -14,11 +14,11 @@ The expired-connection banner includes Pluggy connections that need reconnect an
 
 ## Acceptance criteria
 
-- [ ] Manager can connect from Accounts and the new Item is listed after success.
-- [ ] Pull-to-refresh requests a Pluggy sync.
-- [ ] Reconnect and disconnect are available for a stored connection.
-- [ ] Pierre key paste remains available when a Pierre key is expired.
-- [ ] iOS TypeScript check succeeds.
+- [x] Manager can connect from Accounts and the new Item is listed after success.
+- [x] Pull-to-refresh requests a Pluggy sync.
+- [x] Reconnect and disconnect are available for a stored connection.
+- [x] Pierre key paste remains available when a Pierre key is expired.
+- [x] iOS TypeScript check succeeds.
 
 ## Reference
 
