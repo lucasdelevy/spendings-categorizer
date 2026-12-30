@@ -72,7 +72,7 @@ Read from the Pluggy docs before implementation: application auth, Connect Token
 | 4 | Scheduled import of collected Pluggy data | [04-scheduled-pluggy-import.md](./04-scheduled-pluggy-import.md) | Done |
 | 5 | Web connect and sync UI | [05-web-connect-and-sync-ui.md](./05-web-connect-and-sync-ui.md) | Done |
 | 6 | iOS connect and sync UI | [06-ios-connect-and-sync-ui.md](./06-ios-connect-and-sync-ui.md) | Done |
-| 7 | Feature log and architecture notes | [07-feature-log-and-architecture.md](./07-feature-log-and-architecture.md) | Pending |
+| 7 | Feature log and architecture notes | [07-feature-log-and-architecture.md](./07-feature-log-and-architecture.md) | Done |
 | 8 | Retire Pierre sync in source | [08-retire-pierre-sync.md](./08-retire-pierre-sync.md) | Deferred |
 
 ## Suggested implementation order
@@ -87,15 +87,15 @@ Read from the Pluggy docs before implementation: application auth, Connect Token
 
 ## Parity checklist
 
-- [ ] Server obtains a Pluggy API key from client id and secret; the secret is not logged or returned
-- [ ] Signed-in family manager can create a Connect Token
-- [ ] Successful Connect stores the Item id for that owner
-- [ ] Manual sync creates or matches local accounts and imports transactions into the month statements
-- [ ] Card closing day still chooses the billing month
-- [ ] Re-sync skips transactions already stored
-- [ ] Scheduled job imports collected data without calling the bank on every tick
-- [ ] Web and iOS can connect, reconnect, and sync
-- [ ] Limit alerts still run after a sync
-- [ ] Payment reminders still run after Pierre sync is removed from source
-- [ ] Pierre key paste UI is gone only after the retirement task
-- [ ] Production Pierre is unchanged until Lucas asks to deploy
+- [x] Server obtains a Pluggy API key from client id and secret; the secret is not logged or returned
+- [x] Signed-in family manager can create a Connect Token
+- [x] Successful Connect stores the Item id for that owner
+- [x] Manual sync creates or matches local accounts and imports transactions into the month statements
+- [x] Card closing day still chooses the billing month
+- [x] Re-sync skips transactions already stored
+- [x] Scheduled job imports collected data without calling the bank on every tick
+- [x] Web and iOS can connect, reconnect, and sync
+- [x] Limit alerts still run after a sync
+- [x] Payment reminders still run on the Pierre schedule
+- [x] Pierre key paste UI remains while retirement is deferred
+- [x] Production Pierre is unchanged until Lucas asks to deploy

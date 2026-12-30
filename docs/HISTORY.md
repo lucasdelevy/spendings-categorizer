@@ -290,4 +290,16 @@ Key changes:
 - `GET /reminders` returns `months` (grouped occurrences) and `series` (for edit). Create/edit is a separate view from the occurrence list.
 - Pierre still sends one push per user per due date; paid checks use the occurrence date.
 
+## Phase 23: Pluggy Connect and Sync
+
+Bank connections can now be added through Pluggy as well as Pierre. The Pluggy client id and secret stay on the server. Web and iOS ask the backend for a short-lived Connect Token, open the Pluggy widget, and send the resulting Item id back so Aletheia can store the connection and import transactions into the existing statements.
+
+Key changes:
+- New `spendings-categorizer-pluggy` Lambda with `PLUGGY_CLIENT_ID` and `PLUGGY_CLIENT_SECRET`. Routes: `POST /pluggy/connect-token`, `GET`/`POST /pluggy/items`, `DELETE /pluggy/items/{id}`, `POST /pluggy/sync`.
+- Connections are stored as `PLUGGY#<itemId>` under the family or solo user. The public projection never includes the client secret or the Pluggy API key.
+- Manual and scheduled sync match or create local accounts, keep card closing-day billing months, and write `Pluggy Sync (...)` statements with the same category, ignore, rename, and dedup rules. Origin stays `openfinance`.
+- A 5-minute schedule imports transactions Pluggy has already collected and then runs category limit alerts. Payment reminders stay on the Pierre schedule.
+- Pierre key paste, Pierre sync, and the Pierre schedule remain. Retiring Pierre is deferred.
+- Source is ready; production Lambda deploy waits on Lucas.
+
 

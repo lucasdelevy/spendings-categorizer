@@ -425,6 +425,9 @@ const ptBR = {
       phase22Title: "Recorrência dos lembretes",
       phase22Desc:
         "Cada lembrete tem uma primeira data e se repete uma vez, todo mês ou todo ano. A lista mostra as ocorrências dos próximos meses para marcar aquela data como paga. Criar ou editar fica em uma tela separada da lista.",
+      phase23Title: "Conexão e sincronização Pluggy",
+      phase23Desc:
+        "Você pode conectar um banco pela Pluggy em Contas. O Aletheia pede ao servidor um Connect Token curto, o widget devolve a conexão, e a sincronização importa as transações novas para os mesmos meses que o dashboard já mostra. As conexões da Pierre continuam disponíveis. O deploy em produção das novas rotas da Pluggy espera o Lucas.",
     },
   },
 
