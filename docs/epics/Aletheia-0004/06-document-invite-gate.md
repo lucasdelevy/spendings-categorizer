@@ -12,8 +12,8 @@ Feature-log convention from `AGENTS.md`: append a `docs/HISTORY.md` phase, add t
 
 ## Acceptance criteria
 
-- [ ] `docs/ARCHITECTURE.md` states that new accounts require a generated invite code and that existing accounts log in without one.
-- [ ] `docs/HISTORY.md` has a new phase describing the gate and the decided generation and redemption rules.
+- [ ] `docs/ARCHITECTURE.md` states that new accounts require a repo-script invite code tied to the person's email, that codes do not expire and are reusable, that a family invite is not enough, and that existing accounts log in without a code.
+- [ ] `docs/HISTORY.md` has a new phase describing the gate: script-only generation, email-bound reusable codes, no expiry, and family invite after account creation.
 - [ ] About feature log entries exist on web, with EN and PT-BR strings.
 - [ ] iOS About / i18n feature strings match if that page lists the same phases.
 - [ ] `docs/epics/README.md` lists Aletheia-0004 with the correct status.

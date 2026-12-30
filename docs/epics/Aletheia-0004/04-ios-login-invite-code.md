@@ -8,7 +8,7 @@
 
 Let the iOS login screen collect an invite code and send it on Sign in with Apple and Google. Enforcement is task 05; until then the API still accepts login without a code.
 
-`LoginScreen` already shows Apple, Google, and the App Review email form, and it already displays login errors. Add a code field, pass the value through `AuthContext.login` and `loginWithApple` when present, and keep existing-user sign-in working with an empty field.
+`LoginScreen` already shows Apple, Google, and the App Review email form, and it already displays login errors. Add a code field, pass the value through `AuthContext.login` and `loginWithApple` when present, and keep existing-user sign-in working with an empty field. There is no iOS UI to generate codes. A future gate rejection includes a missing, unknown, or email-mismatched code.
 
 Add EN and PT-BR strings in `ios/src/i18n/en.ts` and `ios/src/i18n/pt-BR.ts`.
 

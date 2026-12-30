@@ -8,7 +8,7 @@
 
 Let the web login card collect an invite code and send it on Google sign-in. Enforcement is task 05; until then the API still accepts login without a code, so this commit stays compatible with the current backend.
 
-Today `GoogleSignIn` posts only `{ idToken }` and `LoginPage` does not catch errors from `login()`. After this task, a new user can type a code, `AuthContext.login` includes it on `POST /auth/google` when present, and login errors (including a future gate rejection) are visible on the card.
+Today `GoogleSignIn` posts only `{ idToken }` and `LoginPage` does not catch errors from `login()`. After this task, a new user can type a code, `AuthContext.login` includes it on `POST /auth/google` when present, and login errors (including a future gate rejection for a missing, unknown, or email-mismatched code) are visible on the card. There is no web UI to generate codes.
 
 Existing users must still be able to sign in with an empty code field. The App Review email form stays email/password only.
 
