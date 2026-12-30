@@ -1,6 +1,6 @@
 # Aletheia-0005 — Migrate Open Finance from Pierre to Pluggy
 
-**Status:** In progress  
+**Status:** Source complete; production deploy waits on Lucas  
 **Priority:** High  
 **Depends on:** [Aletheia-0001](../Aletheia-0001/Aletheia-0001.md) (accounts, statements, iOS API client)
 
@@ -76,7 +76,7 @@ Read from the Pluggy docs before implementation: application auth, Connect Token
 | 6 | iOS connect and sync UI | [06-ios-connect-and-sync-ui.md](./06-ios-connect-and-sync-ui.md) | Done |
 | 7 | Feature log and architecture notes | [07-feature-log-and-architecture.md](./07-feature-log-and-architecture.md) | Done |
 | 8 | Retire Pierre sync in source | [08-retire-pierre-sync.md](./08-retire-pierre-sync.md) | Done |
-| 9 | Pluggy webhook import | [09-pluggy-webhook-import.md](./09-pluggy-webhook-import.md) | Pending |
+| 9 | Pluggy webhook import | [09-pluggy-webhook-import.md](./09-pluggy-webhook-import.md) | Done |
 
 ## Suggested implementation order
 
@@ -103,4 +103,4 @@ Read from the Pluggy docs before implementation: application auth, Connect Token
 - [x] Payment reminders still run on the Pierre schedule
 - [x] Pierre key paste UI is gone in source after the retirement task
 - [x] Production Pierre is unchanged until Lucas asks to deploy
-- [ ] Pluggy webhook imports a stored Item without waiting for the poll
+- [x] Pluggy webhook imports a stored Item without waiting for the poll

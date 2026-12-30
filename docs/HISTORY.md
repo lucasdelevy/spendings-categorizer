@@ -299,6 +299,7 @@ Key changes:
 - Connections are stored as `PLUGGY#<itemId>` under the family or solo user. The public projection never includes the client secret or the Pluggy API key.
 - Manual and scheduled sync match or create local accounts, keep card closing-day billing months, and write `Pluggy Sync (...)` statements with the same category, ignore, rename, and dedup rules. Origin stays `openfinance`.
 - A 5-minute schedule imports transactions Pluggy has already collected and then runs category limit alerts. Payment reminders stay on the Pierre schedule.
+- `POST /pluggy/webhook` imports a stored Item when Pluggy reports an update, so new transactions do not have to wait for the poll. The poll remains as a fallback. Registering the public URL waits on deploy.
 - In source, Pierre no longer fetches transactions. `POST /pierre/sync` returns 410, the Pierre schedule only evaluates payment reminders, and web and iOS no longer ask for a Pierre key. Historical `Pierre Sync` statements stay visible.
 - Production Pierre is unchanged until Lucas deploys. The live Pierre Lambda and its schedule were not touched.
 

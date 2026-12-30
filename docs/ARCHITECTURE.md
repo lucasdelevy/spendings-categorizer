@@ -176,7 +176,8 @@ Pluggy is the Open Finance provider in source. Production Pierre keeps running u
 
 - Credentials: the Pluggy Lambda reads `PLUGGY_CLIENT_ID` and `PLUGGY_CLIENT_SECRET` from env, exchanges them for a Pluggy API key, and never returns either value to web or iOS.
 - Connect: `POST /pluggy/connect-token` (JWT, family manager) returns a short-lived Connect Token. The client widget sends `item.id` to `POST /pluggy/items`. `GET /pluggy/items` lists stored connections. `DELETE /pluggy/items/{id}` removes the Item at Pluggy when possible and deletes the local record.
-- Sync: `POST /pluggy/sync` and an EventBridge rule every 5 minutes import accounts and transactions into `STMT#` records named `Pluggy Sync (...)`. The schedule reads data Pluggy has already collected. There is no Pluggy webhook route yet.
+- Sync: `POST /pluggy/sync` and an EventBridge rule every 5 minutes import accounts and transactions into `STMT#` records named `Pluggy Sync (...)`. The schedule reads data Pluggy has already collected.
+- Webhook: `POST /pluggy/webhook` accepts Pluggy item and transaction events and imports the stored Item. When `PLUGGY_WEBHOOK_SECRET` is set, the handler requires a valid `X-Pluggy-Signature`. Connect Token sends `options.webhookUrl` only when `PLUGGY_WEBHOOK_URL` is a public HTTPS URL. The 5-minute poll stays as a fallback. The route is not deployed yet.
 - The public connection shape is `{ itemId, connectorId, connectorName, status, executionStatus, needsReconnect, createdAt, updatedAt }`.
 
 ## Card Statement Bucketing (vencimento)

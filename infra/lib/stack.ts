@@ -131,6 +131,9 @@ export class SpendingsCategorizerStack extends cdk.Stack {
         ...sharedEnv,
         PLUGGY_CLIENT_ID: process.env.PLUGGY_CLIENT_ID || "",
         PLUGGY_CLIENT_SECRET: process.env.PLUGGY_CLIENT_SECRET || "",
+        PLUGGY_WEBHOOK_URL: process.env.PLUGGY_WEBHOOK_URL || "",
+        PLUGGY_WEBHOOK_SECRET: process.env.PLUGGY_WEBHOOK_SECRET || "",
+        PLUGGY_WEBHOOK_SECRET_PREVIOUS: process.env.PLUGGY_WEBHOOK_SECRET_PREVIOUS || "",
         APNS_KEY_ID: process.env.APNS_KEY_ID || "",
         APNS_TEAM_ID: process.env.APNS_TEAM_ID || "B2P4VVXRT2",
         APNS_BUNDLE_ID: process.env.APNS_BUNDLE_ID || "com.lucasdelevy.aletheia",
@@ -393,6 +396,11 @@ export class SpendingsCategorizerStack extends cdk.Stack {
     });
     httpApi.addRoutes({
       path: "/pluggy/sync",
+      methods: [apigatewayv2.HttpMethod.POST],
+      integration: pluggyIntegration,
+    });
+    httpApi.addRoutes({
+      path: "/pluggy/webhook",
       methods: [apigatewayv2.HttpMethod.POST],
       integration: pluggyIntegration,
     });

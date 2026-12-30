@@ -5,7 +5,16 @@ import { getSession } from "../services/sessionService.js";
 import { getUser } from "../services/userService.js";
 import { requireFamilyManager } from "../services/familyAuth.js";
 import { listMembers } from "../services/familyService.js";
-import { listOwnersWithConnections } from "../services/pluggyConnectionService.js";
+import {
+  findConnectionByItemId,
+  listOwnersWithConnections,
+} from "../services/pluggyConnectionService.js";
+import {
+  publicWebhookUrl,
+  verifyPluggySignature,
+  webhookAction,
+  webhookSecrets,
+} from "../services/pluggyWebhook.js";
 import {
   createConnectToken,
   deleteItem,
@@ -64,6 +73,85 @@ async function resolveSyncUserId(owner: { userId: string; familyId?: string }): 
     members.find((m) => m.status === "active");
   if (!ownerMember) return null;
   return ownerMember.SK.startsWith("MEMBER#") ? ownerMember.SK.slice("MEMBER#".length) : null;
+}
+
+function rawBody(event: APIGatewayProxyEventV2): Buffer {
+  const body = event.body ?? "";
+  return event.isBase64Encoded ? Buffer.from(body, "base64") : Buffer.from(body, "utf8");
+}
+
+function headerValue(headers: APIGatewayProxyEventV2["headers"], name: string): string | undefined {
+  if (!headers) return undefined;
+  const match = Object.entries(headers).find(([key]) => key.toLowerCase() === name.toLowerCase());
+  return match?.[1];
+}
+
+function ownerFromPK(pk: string): { userId: string; familyId?: string } {
+  if (pk.startsWith("FAMILY#")) return { userId: "", familyId: pk.slice("FAMILY#".length) };
+  return { userId: pk.startsWith("USER#") ? pk.slice("USER#".length) : pk };
+}
+
+async function handleWebhook(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
+  const origin = event.headers?.origin;
+  const body = rawBody(event);
+  const secrets = webhookSecrets();
+  if (secrets.length > 0) {
+    const ok = verifyPluggySignature(body, headerValue(event.headers, "x-pluggy-signature"), secrets);
+    if (!ok) return respond(401, { error: "Invalid webhook signature" }, origin);
+  }
+
+  let payload: { event?: string; clientId?: string; itemId?: string };
+  try {
+    payload = JSON.parse(body.toString("utf8")) as { event?: string; clientId?: string; itemId?: string };
+  } catch {
+    return respond(400, { error: "Invalid webhook body" }, origin);
+  }
+
+  const clientId = process.env.PLUGGY_CLIENT_ID || "";
+  if (payload.clientId && clientId && payload.clientId !== clientId) {
+    return respond(200, { ignored: true }, origin);
+  }
+
+  const action = webhookAction(payload.event);
+  const itemId = typeof payload.itemId === "string" ? payload.itemId : "";
+  if (action === "ignore" || !itemId) return respond(200, { ignored: true }, origin);
+
+  const stored = await findConnectionByItemId(itemId);
+  if (!stored) return respond(200, { ignored: true }, origin);
+
+  const owner = ownerFromPK(stored.PK);
+  if (action === "delete") {
+    const userId = owner.userId || stored.createdBy;
+    await deleteConnection(userId, owner.familyId, itemId);
+    return respond(200, { deleted: true }, origin);
+  }
+
+  const syncUserId = await resolveSyncUserId({
+    userId: owner.userId || stored.createdBy,
+    familyId: owner.familyId,
+  });
+  if (!syncUserId) return respond(200, { ignored: true }, origin);
+  const userRecord = await getUser(syncUserId);
+  if (!userRecord) return respond(200, { ignored: true }, origin);
+
+  try {
+    const result = await syncPluggyOwner({
+      userId: syncUserId,
+      familyId: owner.familyId ?? userRecord.familyId,
+      uploadedBy: {
+        userId: syncUserId,
+        name: userRecord.name,
+        picture: userRecord.picture,
+      },
+      yearMonths: getDefaultSyncMonths(),
+      manualUpdate: false,
+      notifyLimits: true,
+    });
+    return respond(200, { imported: result.imported, duplicates: result.duplicates }, origin);
+  } catch (err) {
+    console.error("Pluggy webhook import failed:", err instanceof Error ? err.message : "error");
+    return respond(500, { error: "Webhook import failed" }, origin);
+  }
 }
 
 async function handleScheduled(): Promise<void> {
@@ -125,6 +213,13 @@ export async function handler(
     return respond(204, "", origin);
   }
 
+  if (
+    apiEvent.requestContext?.http?.method === "POST" &&
+    apiEvent.requestContext.http.path === "/pluggy/webhook"
+  ) {
+    return handleWebhook(apiEvent);
+  }
+
   const user = await authenticate(apiEvent);
   if (!user) return respond(401, { error: "Unauthorized" }, origin);
 
@@ -150,6 +245,7 @@ export async function handler(
       const accessToken = await createConnectToken({
         clientUserId: user.userId,
         itemId: body.itemId,
+        webhookUrl: publicWebhookUrl(),
       });
       return respond(200, { accessToken }, origin);
     }

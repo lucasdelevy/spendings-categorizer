@@ -125,6 +125,25 @@ export interface ConnectionOwner {
   familyId?: string;
 }
 
+/** Find the stored connection for a Pluggy Item id, across owners. */
+export async function findConnectionByItemId(itemId: string): Promise<PluggyConnectionRecord | null> {
+  let exclusiveStartKey: Record<string, unknown> | undefined;
+  do {
+    const result = await docClient.send(
+      new ScanCommand({
+        TableName: TABLE_NAME,
+        FilterExpression: "SK = :sk",
+        ExpressionAttributeValues: { ":sk": connectionSK(itemId) },
+        ExclusiveStartKey: exclusiveStartKey,
+      }),
+    );
+    const found = (result.Items as PluggyConnectionRecord[] | undefined)?.[0];
+    if (found) return found;
+    exclusiveStartKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+  } while (exclusiveStartKey);
+  return null;
+}
+
 /** Owners that have at least one stored Pluggy Item. */
 export async function listOwnersWithConnections(): Promise<ConnectionOwner[]> {
   const seen = new Set<string>();

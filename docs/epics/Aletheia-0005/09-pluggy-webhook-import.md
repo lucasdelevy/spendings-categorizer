@@ -1,7 +1,7 @@
 # Task 09 — Pluggy webhook import
 
 **Epic:** [Aletheia-0005](./Aletheia-0005.md)  
-**Status:** Pending  
+**Status:** Done  
 **Depends on:** [08-retire-pierre-sync.md](./08-retire-pierre-sync.md)
 
 ## Description
@@ -17,11 +17,11 @@ Add a Pluggy webhook so a stored Item can be imported when Pluggy reports an upd
 
 ## Acceptance criteria
 
-- [ ] Webhook route is in source and infra route lists.
-- [ ] A signed payload is accepted and an invalid signature is rejected when the secret is configured.
-- [ ] Unknown Items are acknowledged without importing.
-- [ ] The poll schedule is still present.
-- [ ] No AWS deploy is performed as part of this task.
+- [x] Webhook route is in source and infra route lists.
+- [x] A signed payload is accepted and an invalid signature is rejected when the secret is configured.
+- [x] Unknown Items are acknowledged without importing.
+- [x] The poll schedule is still present.
+- [x] No AWS deploy is performed as part of this task.
 
 ## Reference
 

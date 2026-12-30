@@ -62,6 +62,7 @@ ROUTES: list[tuple[str, str]] = [
     ("POST /pluggy/items", "spendings-categorizer-pluggy"),
     ("DELETE /pluggy/items/{id}", "spendings-categorizer-pluggy"),
     ("POST /pluggy/sync", "spendings-categorizer-pluggy"),
+    ("POST /pluggy/webhook", "spendings-categorizer-pluggy"),
 ]
 
 

@@ -132,12 +132,15 @@ async function pluggyFetch(path: string, init: RequestInit, action: string): Pro
 export async function createConnectToken(options: {
   clientUserId: string;
   itemId?: string;
+  webhookUrl?: string;
 }): Promise<string> {
+  const tokenOptions: Record<string, unknown> = {
+    clientUserId: options.clientUserId,
+    avoidDuplicates: true,
+  };
+  if (options.webhookUrl) tokenOptions.webhookUrl = options.webhookUrl;
   const body: Record<string, unknown> = {
-    options: {
-      clientUserId: options.clientUserId,
-      avoidDuplicates: true,
-    },
+    options: tokenOptions,
   };
   if (options.itemId) body.itemId = options.itemId;
 
