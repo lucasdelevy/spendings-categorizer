@@ -1,6 +1,6 @@
 # Task 01 — Pluggy client and transaction mapping
 
-**Epic:** [Aletheia-0004](./Aletheia-0004.md)  
+**Epic:** [Aletheia-0005](./Aletheia-0005.md)  
 **Status:** Done  
 **Depends on:** none
 

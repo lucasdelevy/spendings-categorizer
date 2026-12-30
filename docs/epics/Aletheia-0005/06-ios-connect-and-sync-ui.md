@@ -1,6 +1,6 @@
 # Task 06 — iOS connect and sync UI
 
-**Epic:** [Aletheia-0004](./Aletheia-0004.md)  
+**Epic:** [Aletheia-0005](./Aletheia-0005.md)  
 **Status:** Done  
 **Depends on:** [05-web-connect-and-sync-ui.md](./05-web-connect-and-sync-ui.md)
 

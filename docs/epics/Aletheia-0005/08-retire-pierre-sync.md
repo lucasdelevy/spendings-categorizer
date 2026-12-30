@@ -1,12 +1,14 @@
 # Task 08 — Retire Pierre sync in source
 
-**Epic:** [Aletheia-0004](./Aletheia-0004.md)  
-**Status:** Pending  
+**Epic:** [Aletheia-0005](./Aletheia-0005.md)  
+**Status:** Deferred  
 **Depends on:** [07-feature-log-and-architecture.md](./07-feature-log-and-architecture.md)
 
 ## Description
 
-Stop using Pierre in the application source now that Pluggy can connect, sync, and alert.
+Deferred. Lucas asked to leave Pierre enabled while he decides the webhook timing. Do not implement this task until he asks to disable Pierre.
+
+Original plan, not executed:
 
 - Pierre Lambda scheduled handler keeps evaluating payment reminders only. It no longer fetches Pierre transactions.
 - `POST /pierre/sync` returns a gone/disabled response and does not call Pierre.

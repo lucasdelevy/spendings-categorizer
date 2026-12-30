@@ -1,6 +1,6 @@
 # Task 02 — Connection storage and connect routes
 
-**Epic:** [Aletheia-0004](./Aletheia-0004.md)  
+**Epic:** [Aletheia-0005](./Aletheia-0005.md)  
 **Status:** Done  
 **Depends on:** [01-pluggy-client-and-transaction-mapping.md](./01-pluggy-client-and-transaction-mapping.md)
 

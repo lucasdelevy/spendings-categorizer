@@ -1,6 +1,6 @@
 # Task 03 — Sync accounts and transactions into statements
 
-**Epic:** [Aletheia-0004](./Aletheia-0004.md)  
+**Epic:** [Aletheia-0005](./Aletheia-0005.md)  
 **Status:** Done  
 **Depends on:** [02-connection-storage-and-connect-routes.md](./02-connection-storage-and-connect-routes.md)
 

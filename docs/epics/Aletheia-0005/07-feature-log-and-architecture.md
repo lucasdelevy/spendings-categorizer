@@ -1,6 +1,6 @@
 # Task 07 — Feature log and architecture notes
 
-**Epic:** [Aletheia-0004](./Aletheia-0004.md)  
+**Epic:** [Aletheia-0005](./Aletheia-0005.md)  
 **Status:** Pending  
 **Depends on:** [06-ios-connect-and-sync-ui.md](./06-ios-connect-and-sync-ui.md)
 
