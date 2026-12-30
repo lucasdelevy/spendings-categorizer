@@ -4,6 +4,8 @@ import { verifyJWT, extractBearerToken } from "../middleware/auth.js";
 import { getSession } from "../services/sessionService.js";
 import { getUser } from "../services/userService.js";
 import { requireFamilyManager } from "../services/familyAuth.js";
+import { listMembers } from "../services/familyService.js";
+import { listOwnersWithConnections } from "../services/pluggyConnectionService.js";
 import {
   createConnectToken,
   deleteItem,
@@ -52,12 +54,68 @@ function pluggyFailure(err: unknown, origin?: string): APIGatewayProxyResultV2 {
   return respond(502, { error: "Pluggy request failed" }, origin);
 }
 
+async function resolveSyncUserId(owner: { userId: string; familyId?: string }): Promise<string | null> {
+  if (owner.userId) return owner.userId;
+  if (!owner.familyId) return null;
+
+  const members = await listMembers(owner.familyId);
+  const ownerMember =
+    members.find((m) => m.role === "owner" && m.status === "active") ??
+    members.find((m) => m.status === "active");
+  if (!ownerMember) return null;
+  return ownerMember.SK.startsWith("MEMBER#") ? ownerMember.SK.slice("MEMBER#".length) : null;
+}
+
+async function handleScheduled(): Promise<void> {
+  const owners = await listOwnersWithConnections();
+  if (owners.length === 0) {
+    console.log("No Pluggy connections stored; skipping scheduled import");
+    return;
+  }
+
+  const months = getDefaultSyncMonths();
+  for (const owner of owners) {
+    try {
+      const syncUserId = await resolveSyncUserId(owner);
+      if (!syncUserId) {
+        console.warn(`Skipping Pluggy owner ${owner.familyId ?? owner.userId}: no resolvable user`);
+        continue;
+      }
+      const userRecord = await getUser(syncUserId);
+      if (!userRecord) {
+        console.error(`User ${syncUserId} not found`);
+        continue;
+      }
+
+      const result = await syncPluggyOwner({
+        userId: syncUserId,
+        familyId: owner.familyId ?? userRecord.familyId,
+        uploadedBy: {
+          userId: syncUserId,
+          name: userRecord.name,
+          picture: userRecord.picture,
+        },
+        yearMonths: months,
+        manualUpdate: false,
+        notifyLimits: true,
+      });
+      console.log(
+        `Pluggy import owner=${owner.familyId ? `FAMILY#${owner.familyId}` : `USER#${syncUserId}`} imported=${result.imported} duplicates=${result.duplicates}`,
+      );
+    } catch (err) {
+      console.error(
+        `Scheduled Pluggy import failed for ${owner.familyId ?? owner.userId}:`,
+        err instanceof Error ? err.message : "error",
+      );
+    }
+  }
+}
+
 export async function handler(
   event: APIGatewayProxyEventV2 | ScheduledEvent,
 ): Promise<APIGatewayProxyResultV2 | void> {
   if ("source" in event && event.source === "aws.events") {
-    console.log("Pluggy scheduled import is not enabled yet");
-    return;
+    return handleScheduled();
   }
 
   const apiEvent = event as APIGatewayProxyEventV2;

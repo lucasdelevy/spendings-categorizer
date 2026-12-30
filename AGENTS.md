@@ -27,7 +27,7 @@ The backend runs on AWS Lambda (Node.js 20.x, us-east-1). There are seven Lambda
 | `spendings-categorizer-devices`      | `devices.handler`  | `/devices`, `/devices/{token}` |
 | `spendings-categorizer-reminders`    | `reminders.handler` | `/reminders`, `/reminders/{id}`, `/reminders/{id}/paid`, `/reminders/settings` |
 | `spendings-categorizer-pierre`      | `pierre.handler`   | `/pierre/sync` + EventBridge (5 min) |
-| `spendings-categorizer-pluggy`      | `pluggy.handler`   | `/pluggy/connect-token`, `/pluggy/items`, `/pluggy/items/{id}`, `/pluggy/sync` |
+| `spendings-categorizer-pluggy`      | `pluggy.handler`   | `/pluggy/connect-token`, `/pluggy/items`, `/pluggy/items/{id}`, `/pluggy/sync` + EventBridge (5 min) |
 
 ### Code-only deploy (no infra changes)
 

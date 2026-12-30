@@ -131,6 +131,11 @@ export class SpendingsCategorizerStack extends cdk.Stack {
         ...sharedEnv,
         PLUGGY_CLIENT_ID: process.env.PLUGGY_CLIENT_ID || "",
         PLUGGY_CLIENT_SECRET: process.env.PLUGGY_CLIENT_SECRET || "",
+        APNS_KEY_ID: process.env.APNS_KEY_ID || "",
+        APNS_TEAM_ID: process.env.APNS_TEAM_ID || "B2P4VVXRT2",
+        APNS_BUNDLE_ID: process.env.APNS_BUNDLE_ID || "com.lucasdelevy.aletheia",
+        APNS_KEY_P8: process.env.APNS_KEY_P8 || "",
+        APNS_PRODUCTION: process.env.APNS_PRODUCTION || "false",
       },
       timeout: cdk.Duration.seconds(60),
       memorySize: 256,
@@ -158,6 +163,11 @@ export class SpendingsCategorizerStack extends cdk.Stack {
     new events.Rule(this, "PierreSyncSchedule", {
       schedule: events.Schedule.rate(cdk.Duration.minutes(5)),
       targets: [new targets.LambdaFunction(pierreFunction)],
+    });
+
+    new events.Rule(this, "PluggySyncSchedule", {
+      schedule: events.Schedule.rate(cdk.Duration.minutes(5)),
+      targets: [new targets.LambdaFunction(pluggyFunction)],
     });
 
     table.grantReadWriteData(authFunction);

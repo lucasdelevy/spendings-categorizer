@@ -1,7 +1,7 @@
 # Task 04 — Scheduled import of collected Pluggy data
 
 **Epic:** [Aletheia-0004](./Aletheia-0004.md)  
-**Status:** Pending  
+**Status:** Done  
 **Depends on:** [03-sync-accounts-and-transactions.md](./03-sync-accounts-and-transactions.md)
 
 ## Description
@@ -16,11 +16,11 @@ Infra source adds the schedule. Do not deploy it.
 
 ## Acceptance criteria
 
-- [ ] Scheduled event calls the Pluggy import for every owner that has a stored connection.
-- [ ] Scheduled import does not update Items at the institution.
-- [ ] Limit alerts run after an owner import.
-- [ ] Payment reminders are not moved yet.
-- [ ] CDK source includes the 5-minute Pluggy rule. The Pierre rule is unchanged.
+- [x] Scheduled event calls the Pluggy import for every owner that has a stored connection.
+- [x] Scheduled import does not update Items at the institution.
+- [x] Limit alerts run after an owner import.
+- [x] Payment reminders are not moved yet.
+- [x] CDK source includes the 5-minute Pluggy rule. The Pierre rule is unchanged.
 
 ## Reference
 
