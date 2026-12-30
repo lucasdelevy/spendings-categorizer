@@ -70,7 +70,7 @@ Read from the Pluggy docs before implementation: application auth, Connect Token
 | 2 | Connection storage and connect routes | [02-connection-storage-and-connect-routes.md](./02-connection-storage-and-connect-routes.md) | Done |
 | 3 | Sync accounts and transactions into statements | [03-sync-accounts-and-transactions.md](./03-sync-accounts-and-transactions.md) | Done |
 | 4 | Scheduled import of collected Pluggy data | [04-scheduled-pluggy-import.md](./04-scheduled-pluggy-import.md) | Done |
-| 5 | Web connect and sync UI | [05-web-connect-and-sync-ui.md](./05-web-connect-and-sync-ui.md) | Pending |
+| 5 | Web connect and sync UI | [05-web-connect-and-sync-ui.md](./05-web-connect-and-sync-ui.md) | Done |
 | 6 | iOS connect and sync UI | [06-ios-connect-and-sync-ui.md](./06-ios-connect-and-sync-ui.md) | Pending |
 | 7 | Feature log and architecture notes | [07-feature-log-and-architecture.md](./07-feature-log-and-architecture.md) | Pending |
 | 8 | Retire Pierre sync in source | [08-retire-pierre-sync.md](./08-retire-pierre-sync.md) | Pending |

@@ -1,7 +1,7 @@
 # Task 05 — Web connect and sync UI
 
 **Epic:** [Aletheia-0004](./Aletheia-0004.md)  
-**Status:** Pending  
+**Status:** Done  
 **Depends on:** [03-sync-accounts-and-transactions.md](./03-sync-accounts-and-transactions.md)
 
 ## Description
@@ -21,11 +21,11 @@ Use the app language and dark mode for the widget. Show sandbox connectors only 
 
 ## Acceptance criteria
 
-- [ ] Family manager can open Connect from Accounts; a read-only member cannot.
-- [ ] Success registers the Item and refreshes accounts.
-- [ ] Connections that need reconnect are visible, with a reconnect action.
-- [ ] Pierre key form is still present.
-- [ ] Web production build succeeds.
+- [x] Family manager can open Connect from Accounts; a read-only member cannot.
+- [x] Success registers the Item and refreshes accounts.
+- [x] Connections that need reconnect are visible, with a reconnect action.
+- [x] Pierre key form is still present.
+- [x] Web production build succeeds.
 
 ## Reference
 

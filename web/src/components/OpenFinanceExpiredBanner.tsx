@@ -4,15 +4,20 @@ import { expiredApiKeyAccounts, openPierreApiKeyPage } from "../utils/pierre";
 
 interface Props {
   accounts: Account[];
+  pluggyReconnectNames?: string[];
   onManageAccounts?: () => void;
 }
 
-export default function OpenFinanceExpiredBanner({ accounts, onManageAccounts }: Props) {
+export default function OpenFinanceExpiredBanner({
+  accounts,
+  pluggyReconnectNames = [],
+  onManageAccounts,
+}: Props) {
   const { t } = useTranslation();
   const expired = expiredApiKeyAccounts(accounts);
-  if (expired.length === 0) return null;
+  if (expired.length === 0 && pluggyReconnectNames.length === 0) return null;
 
-  const names = expired.map((a) => a.name).join(", ");
+  const names = [...expired.map((a) => a.name), ...pluggyReconnectNames].join(", ");
 
   return (
     <div className="mb-6 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950">
@@ -31,26 +36,30 @@ export default function OpenFinanceExpiredBanner({ accounts, onManageAccounts }:
       </svg>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
-          {t("accounts.apiKeyExpiredBanner")}
+          {expired.length > 0 ? t("accounts.apiKeyExpiredBanner") : t("accounts.pluggyReconnectBanner")}
         </p>
         <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">
-          {t("accounts.apiKeyExpiredBody", { names })}
+          {expired.length > 0
+            ? t("accounts.apiKeyExpiredBody", { names })
+            : t("accounts.pluggyReconnectBody", { names })}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={openPierreApiKeyPage}
-            className="rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500"
-          >
-            {t("accounts.getNewPierreKey")}
-          </button>
+          {expired.length > 0 && (
+            <button
+              type="button"
+              onClick={openPierreApiKeyPage}
+              className="rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500"
+            >
+              {t("accounts.getNewPierreKey")}
+            </button>
+          )}
           {onManageAccounts && (
             <button
               type="button"
               onClick={onManageAccounts}
               className="text-xs font-medium text-amber-900 underline hover:text-amber-700 dark:text-amber-200 dark:hover:text-amber-100"
             >
-              {t("accounts.pasteKeyOnAccount")}
+              {expired.length > 0 ? t("accounts.pasteKeyOnAccount") : t("accounts.pluggyReconnect")}
             </button>
           )}
         </div>

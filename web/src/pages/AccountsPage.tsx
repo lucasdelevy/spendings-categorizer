@@ -6,6 +6,7 @@ import type { CreateAccountInput, UpdateAccountInput } from "../hooks/useAccount
 import { useAuth } from "../auth/AuthContext";
 import { canManageFamily } from "../auth/permissions";
 import OpenFinanceExpiredBanner from "../components/OpenFinanceExpiredBanner";
+import PluggyConnectionsPanel from "../components/PluggyConnectionsPanel";
 import { openPierreApiKeyPage } from "../utils/pierre";
 
 interface Props {
@@ -154,6 +155,8 @@ export default function AccountsPage({ onBack }: Props) {
       </p>
 
       <OpenFinanceExpiredBanner accounts={accounts} />
+
+      <PluggyConnectionsPanel canManage={canManage} onSynced={() => void refresh()} />
 
       {error && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
