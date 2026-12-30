@@ -1,7 +1,7 @@
 # Task 01 — Pluggy client and transaction mapping
 
 **Epic:** [Aletheia-0004](./Aletheia-0004.md)  
-**Status:** Pending  
+**Status:** Done  
 **Depends on:** none
 
 ## Description
@@ -22,10 +22,10 @@ Mapping follows the Pierre rules already used for statement math:
 
 ## Acceptance criteria
 
-- [ ] `pluggyService` reads credentials from the environment and never logs them.
-- [ ] Transaction list follows the cursor `next` query string.
-- [ ] Unit tests cover card sign, bank debit sign, refunds, installments, and `providerId` preference.
-- [ ] Backend typecheck and unit tests pass.
+- [x] `pluggyService` reads credentials from the environment and never logs them.
+- [x] Transaction list follows the cursor `next` query string.
+- [x] Unit tests cover card sign, bank debit sign, refunds, installments, and `providerId` preference.
+- [x] Backend typecheck and unit tests pass.
 
 ## Reference
 

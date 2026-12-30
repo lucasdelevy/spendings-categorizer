@@ -66,7 +66,7 @@ Read from the Pluggy docs before implementation: application auth, Connect Token
 
 | # | Task | File | Status |
 |---|------|------|--------|
-| 1 | Pluggy client and transaction mapping | [01-pluggy-client-and-transaction-mapping.md](./01-pluggy-client-and-transaction-mapping.md) | Pending |
+| 1 | Pluggy client and transaction mapping | [01-pluggy-client-and-transaction-mapping.md](./01-pluggy-client-and-transaction-mapping.md) | Done |
 | 2 | Connection storage and connect routes | [02-connection-storage-and-connect-routes.md](./02-connection-storage-and-connect-routes.md) | Pending |
 | 3 | Sync accounts and transactions into statements | [03-sync-accounts-and-transactions.md](./03-sync-accounts-and-transactions.md) | Pending |
 | 4 | Scheduled import of collected Pluggy data | [04-scheduled-pluggy-import.md](./04-scheduled-pluggy-import.md) | Pending |
