@@ -27,6 +27,7 @@ The backend runs on AWS Lambda (Node.js 20.x, us-east-1). There are seven Lambda
 | `spendings-categorizer-devices`      | `devices.handler`  | `/devices`, `/devices/{token}` |
 | `spendings-categorizer-reminders`    | `reminders.handler` | `/reminders`, `/reminders/{id}`, `/reminders/{id}/paid`, `/reminders/settings` |
 | `spendings-categorizer-pierre`      | `pierre.handler`   | `/pierre/sync` + EventBridge (5 min) |
+| `spendings-categorizer-pluggy`      | `pluggy.handler`   | `/pluggy/connect-token`, `/pluggy/items`, `/pluggy/items/{id}` |
 
 ### Code-only deploy (no infra changes)
 
@@ -57,6 +58,7 @@ Each Lambda bundles only the handler files it needs (see `exclude` patterns in `
 - **devices**: `devices.mjs`, `devices.mjs.map`
 - **reminders**: `reminders.mjs`, `reminders.mjs.map`
 - **pierre**: `pierre.mjs`, `pierre.mjs.map`, `statements.mjs`, `statements.mjs.map`
+- **pluggy**: `pluggy.mjs`, `pluggy.mjs.map`, `statements.mjs`, `statements.mjs.map`, `accounts.mjs`, `accounts.mjs.map`
 
 ### Infrastructure deploy (new routes, env vars, resources)
 

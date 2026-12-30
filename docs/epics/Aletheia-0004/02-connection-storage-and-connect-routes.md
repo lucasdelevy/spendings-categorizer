@@ -1,7 +1,7 @@
 # Task 02 — Connection storage and connect routes
 
 **Epic:** [Aletheia-0004](./Aletheia-0004.md)  
-**Status:** Pending  
+**Status:** Done  
 **Depends on:** [01-pluggy-client-and-transaction-mapping.md](./01-pluggy-client-and-transaction-mapping.md)
 
 ## Description
@@ -25,12 +25,12 @@ Infra source adds `spendings-categorizer-pluggy` with `PLUGGY_CLIENT_ID` and `PL
 
 ## Acceptance criteria
 
-- [ ] Connect Token request sets `options.clientUserId` and `options.avoidDuplicates`.
-- [ ] Update token sends `itemId` only for an Item stored for this owner.
-- [ ] Register rejects an Item whose `clientUserId` is set and does not match.
-- [ ] List response contains no API key or client secret.
-- [ ] CDK defines the Pluggy function, env vars, and routes. Pierre routes remain.
-- [ ] Backend build succeeds.
+- [x] Connect Token request sets `options.clientUserId` and `options.avoidDuplicates`.
+- [x] Update token sends `itemId` only for an Item stored for this owner.
+- [x] Register rejects an Item whose `clientUserId` is set and does not match.
+- [x] List response contains no API key or client secret.
+- [x] CDK defines the Pluggy function, env vars, and routes. Pierre routes remain.
+- [x] Backend build succeeds.
 
 ## Reference
 
