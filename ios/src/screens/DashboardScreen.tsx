@@ -19,6 +19,7 @@ import SummaryBar from "../components/SummaryBar";
 import TransactionTable from "../components/TransactionTable";
 import { Card, SegmentedControl, UnderlineTabs } from "../components/ui";
 import { useAccounts } from "../hooks/useAccounts";
+import { usePluggyConnections } from "../hooks/usePluggyConnections";
 import { useCategoryConfig } from "../hooks/useCategoryConfig";
 import { useDashboard } from "../hooks/useDashboard";
 import { useLocalPreview } from "../hooks/useLocalPreview";
@@ -34,6 +35,7 @@ export default function DashboardScreen() {
   const navigation = useNavigation<DrawerNavigationProp<DrawerParamList>>();
   const { config: catConfig, refresh: refreshConfig } = useCategoryConfig(!!user);
   const { accounts, refresh: refreshAccounts } = useAccounts(!!user);
+  const { connections: pluggyConnections, refresh: refreshPluggy } = usePluggyConnections();
   const [refreshing, setRefreshing] = useState(false);
   const {
     selectorMonths,
@@ -117,15 +119,16 @@ export default function DashboardScreen() {
   useFocusEffect(
     useCallback(() => {
       void refreshAccounts({ silent: true });
+      void refreshPluggy();
       void refreshUser();
-    }, [refreshAccounts, refreshUser]),
+    }, [refreshAccounts, refreshPluggy, refreshUser]),
   );
 
   const onPullRefresh = async () => {
     setRefreshing(true);
     try {
       await refreshAccounts({ silent: true });
-      await api.post("/pierre/sync").catch(() => undefined);
+      await api.post("/pluggy/sync", { manualUpdate: true }).catch(() => undefined);
       await refreshAccounts({ silent: true });
       monthCache.current.delete(selectedMonth);
       await loadSavedMonths();
@@ -184,7 +187,9 @@ export default function DashboardScreen() {
       />
 
       <OpenFinanceExpiredBanner
-        accounts={accounts}
+        pluggyReconnectNames={pluggyConnections
+          .filter((c) => c.needsReconnect)
+          .map((c) => c.connectorName || c.itemId)}
         onManageAccounts={() => navigation.navigate("Accounts")}
       />
 

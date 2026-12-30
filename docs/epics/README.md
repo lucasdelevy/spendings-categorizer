@@ -20,3 +20,4 @@ Epic IDs follow the pattern **Aletheia-XXXX** starting at `0001`.
 | [Aletheia-0001](./Aletheia-0001/Aletheia-0001.md) | Launch iOS App | Done |
 | [Aletheia-0002](./Aletheia-0002/Aletheia-0002.md) | iOS UX Parity with Web | Done |
 | [Aletheia-0003](./Aletheia-0003/Aletheia-0003.md) | iOS Transaction Table Parity | Done |
+| [Aletheia-0005](./Aletheia-0005/Aletheia-0005.md) | Migrate Open Finance from Pierre to Pluggy | In progress |

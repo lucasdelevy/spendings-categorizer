@@ -54,6 +54,11 @@ await Promise.all([
     entryPoints: ["src/handlers/reminders.ts"],
     outfile: "dist/handlers/reminders.mjs",
   }),
+  build({
+    ...shared,
+    entryPoints: ["src/handlers/pluggy.ts"],
+    outfile: "dist/handlers/pluggy.mjs",
+  }),
 ]);
 
 console.log("Build complete");

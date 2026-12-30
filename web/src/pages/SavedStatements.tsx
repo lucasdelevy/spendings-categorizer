@@ -24,18 +24,18 @@ interface Props {
   onAssignAccount?: (id: string, accountId: string | null) => Promise<void>;
 }
 
-function isPierreSync(s: SavedStatementItem): boolean {
-  return s.fileName.startsWith("Pierre Sync");
+function isOpenFinanceSync(s: SavedStatementItem): boolean {
+  return s.fileName.startsWith("Pierre Sync") || s.fileName.startsWith("Pluggy Sync");
 }
 
 function filterItems(items: SavedStatementItem[], tab: ManageTab): SavedStatementItem[] {
   switch (tab) {
     case "bank":
-      return items.filter((s) => !isPierreSync(s) && (s.type === "bank" || s.type === "family"));
+      return items.filter((s) => !isOpenFinanceSync(s) && (s.type === "bank" || s.type === "family"));
     case "card":
-      return items.filter((s) => !isPierreSync(s) && s.type === "card");
+      return items.filter((s) => !isOpenFinanceSync(s) && s.type === "card");
     case "openFinance":
-      return items.filter((s) => isPierreSync(s));
+      return items.filter((s) => isOpenFinanceSync(s));
   }
 }
 
@@ -44,7 +44,7 @@ function countByTab(items: SavedStatementItem[]): Record<ManageTab, number> {
   let card = 0;
   let openFinance = 0;
   for (const s of items) {
-    if (isPierreSync(s)) openFinance++;
+    if (isOpenFinanceSync(s)) openFinance++;
     else if (s.type === "card") card++;
     else bank++;
   }
@@ -159,7 +159,7 @@ export default function ManageMonths({
                       <span className="truncate text-xs text-gray-700 dark:text-gray-300">{s.fileName}</span>
                     </td>
                     <td className="px-4 py-3">
-                      {isPierreSync(s) ? (
+                      {isOpenFinanceSync(s) ? (
                         <span className="text-xs text-gray-500 dark:text-gray-400">
                           {candidates.find((a) => a.accountId === s.accountId)?.name ?? "—"}
                         </span>

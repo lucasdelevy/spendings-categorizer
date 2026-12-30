@@ -57,6 +57,12 @@ ROUTES: list[tuple[str, str]] = [
     ("DELETE /reminders/{id}", "spendings-categorizer-reminders"),
     ("PUT /reminders/{id}/paid", "spendings-categorizer-reminders"),
     ("POST /pierre/sync", "spendings-categorizer-pierre"),
+    ("POST /pluggy/connect-token", "spendings-categorizer-pluggy"),
+    ("GET /pluggy/items", "spendings-categorizer-pluggy"),
+    ("POST /pluggy/items", "spendings-categorizer-pluggy"),
+    ("DELETE /pluggy/items/{id}", "spendings-categorizer-pluggy"),
+    ("POST /pluggy/sync", "spendings-categorizer-pluggy"),
+    ("POST /pluggy/webhook", "spendings-categorizer-pluggy"),
 ]
 
 

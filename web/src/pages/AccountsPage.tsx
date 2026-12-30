@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Account, AccountType } from "@aletheia/shared";
 import { useAccounts } from "../hooks/useAccounts";
@@ -6,7 +6,8 @@ import type { CreateAccountInput, UpdateAccountInput } from "../hooks/useAccount
 import { useAuth } from "../auth/AuthContext";
 import { canManageFamily } from "../auth/permissions";
 import OpenFinanceExpiredBanner from "../components/OpenFinanceExpiredBanner";
-import { openPierreApiKeyPage } from "../utils/pierre";
+import PluggyConnectionsPanel from "../components/PluggyConnectionsPanel";
+import { usePluggyConnections } from "../hooks/usePluggyConnections";
 
 interface Props {
   onBack: () => void;
@@ -16,14 +17,12 @@ interface FormState {
   name: string;
   type: AccountType;
   closingDay: string;
-  apiKey: string;
 }
 
 const EMPTY_FORM: FormState = {
   name: "",
   type: "card",
   closingDay: "30",
-  apiKey: "",
 };
 
 function formatDayLabel(day: number | undefined): string {
@@ -36,17 +35,18 @@ export default function AccountsPage({ onBack }: Props) {
   const { user } = useAuth();
   const canManage = canManageFamily(user);
   const { accounts, loading, refresh, create, update, remove } = useAccounts(true);
+  const { connections, refresh: refreshConnections } = usePluggyConnections(true);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [editing, setEditing] = useState<Account | null>(null);
   const [editForm, setEditForm] = useState<FormState>(EMPTY_FORM);
-  const [editApiKeyTouched, setEditApiKeyTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     refresh();
-  }, [refresh]);
+    void refreshConnections();
+  }, [refresh, refreshConnections]);
 
   const startEdit = (account: Account) => {
     setEditing(account);
@@ -54,14 +54,11 @@ export default function AccountsPage({ onBack }: Props) {
       name: account.name,
       type: account.type,
       closingDay: account.closingDay ? String(account.closingDay) : "",
-      apiKey: "",
     });
-    setEditApiKeyTouched(false);
   };
 
   const cancelEdit = () => {
     setEditing(null);
-    setEditApiKeyTouched(false);
   };
 
   const handleCreate = async () => {
@@ -77,7 +74,6 @@ export default function AccountsPage({ onBack }: Props) {
         const cd = parseInt(form.closingDay || "30", 10);
         if (Number.isFinite(cd)) input.closingDay = cd;
       }
-      if (form.apiKey.trim()) input.apiKey = form.apiKey.trim();
       await create(input);
       setForm(EMPTY_FORM);
       setCreating(false);
@@ -101,19 +97,7 @@ export default function AccountsPage({ onBack }: Props) {
         const cd = parseInt(editForm.closingDay || "", 10);
         input.closingDay = Number.isFinite(cd) ? cd : null;
       }
-      if (editApiKeyTouched) {
-        const trimmed = editForm.apiKey.trim();
-        input.apiKey = trimmed === "" ? null : trimmed;
-      }
       await update(editing.accountId, input);
-      if (input.apiKey && input.apiKey !== null) {
-        const siblings = accounts.filter(
-          (a) => a.accountId !== editing.accountId && a.apiKeyExpired,
-        );
-        for (const sibling of siblings) {
-          await update(sibling.accountId, { apiKey: input.apiKey });
-        }
-      }
       cancelEdit();
     } catch (e) {
       setError(e instanceof Error ? e.message : t("error.updateAccount"));
@@ -135,6 +119,10 @@ export default function AccountsPage({ onBack }: Props) {
     }
   };
 
+  const reconnectNames = connections
+    .filter((c) => c.needsReconnect)
+    .map((c) => c.connectorName || c.itemId);
+
   return (
     <>
       <div className="mb-6 flex items-center gap-3">
@@ -153,7 +141,9 @@ export default function AccountsPage({ onBack }: Props) {
         {t("accounts.intro")}
       </p>
 
-      <OpenFinanceExpiredBanner accounts={accounts} />
+      <OpenFinanceExpiredBanner pluggyReconnectNames={reconnectNames} />
+
+      <PluggyConnectionsPanel canManage={canManage} onSynced={() => void refresh()} />
 
       {error && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
@@ -194,42 +184,14 @@ export default function AccountsPage({ onBack }: Props) {
                       <div className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">
                         {account.name}
                       </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
-                        {account.type === "card" && (
-                          <span>
-                            {t("accounts.closingDayLabel")}:{" "}
-                            <strong className="text-gray-700 dark:text-gray-300">
-                              {formatDayLabel(account.closingDay)}
-                            </strong>
-                          </span>
-                        )}
-                        <span>
-                          {t("accounts.apiKeyLabel")}:{" "}
-                          {account.apiKeyExpired ? (
-                            <strong className="text-red-600 dark:text-red-400">
-                              {t("accounts.apiKeyExpired")}
-                            </strong>
-                          ) : account.hasApiKey ? (
-                            <strong className="text-emerald-600 dark:text-emerald-400">
-                              {t("accounts.apiKeyActive")}
-                              {account.apiKeyHint ? ` · ${account.apiKeyHint}` : ""}
-                            </strong>
-                          ) : (
-                            <span className="italic text-gray-400">
-                              {t("accounts.apiKeyNotSet")}
-                            </span>
-                          )}
-                        </span>
-                        {account.apiKeyExpired && (
-                          <button
-                            type="button"
-                            onClick={openPierreApiKeyPage}
-                            className="font-medium text-amber-700 underline hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300"
-                          >
-                            {t("accounts.getNewPierreKey")}
-                          </button>
-                        )}
-                      </div>
+                      {account.type === "card" && (
+                        <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                          {t("accounts.closingDayLabel")}:{" "}
+                          <strong className="text-gray-700 dark:text-gray-300">
+                            {formatDayLabel(account.closingDay)}
+                          </strong>
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -256,21 +218,10 @@ export default function AccountsPage({ onBack }: Props) {
                   form={editForm}
                   setForm={setEditForm}
                   fixedType={account.type}
-                  apiKeyPlaceholder={
-                    account.hasApiKey
-                      ? t("accounts.apiKeyKeepCurrent")
-                      : t("accounts.apiKeyPlaceholder")
-                  }
-                  onApiKeyChange={() => setEditApiKeyTouched(true)}
                   onSubmit={handleUpdate}
                   onCancel={cancelEdit}
                   submitLabel={t("accounts.save")}
                   busy={busy}
-                  showRemoveKey={account.hasApiKey}
-                  onRemoveKey={() => {
-                    setEditForm((s) => ({ ...s, apiKey: "" }));
-                    setEditApiKeyTouched(true);
-                  }}
                 />
               )}
             </div>
@@ -287,7 +238,6 @@ export default function AccountsPage({ onBack }: Props) {
           <AccountForm
             form={form}
             setForm={setForm}
-            apiKeyPlaceholder={t("accounts.apiKeyPlaceholder")}
             onSubmit={handleCreate}
             onCancel={() => {
               setCreating(false);
@@ -313,28 +263,20 @@ interface AccountFormProps {
   form: FormState;
   setForm: (updater: (state: FormState) => FormState) => void;
   fixedType?: AccountType;
-  apiKeyPlaceholder: string;
-  onApiKeyChange?: () => void;
   onSubmit: () => void;
   onCancel: () => void;
   submitLabel: string;
   busy: boolean;
-  showRemoveKey?: boolean;
-  onRemoveKey?: () => void;
 }
 
 function AccountForm({
   form,
   setForm,
   fixedType,
-  apiKeyPlaceholder,
-  onApiKeyChange,
   onSubmit,
   onCancel,
   submitLabel,
   busy,
-  showRemoveKey,
-  onRemoveKey,
 }: AccountFormProps) {
   const { t } = useTranslation();
   const type = fixedType ?? form.type;
@@ -388,34 +330,6 @@ function AccountForm({
         </Field>
       )}
 
-      <Field
-        label={t("accounts.apiKeyLabel")}
-        hint={t("accounts.apiKeyHint")}
-      >
-        <div className="flex gap-2">
-          <input
-            type="password"
-            value={form.apiKey}
-            onChange={(e) => {
-              setForm((s) => ({ ...s, apiKey: e.target.value }));
-              onApiKeyChange?.();
-            }}
-            placeholder={apiKeyPlaceholder}
-            autoComplete="off"
-            className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:placeholder-gray-500"
-          />
-          {showRemoveKey && (
-            <button
-              type="button"
-              onClick={onRemoveKey}
-              className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
-            >
-              {t("accounts.apiKeyRemove")}
-            </button>
-          )}
-        </div>
-      </Field>
-
       <div className="flex justify-end gap-2 pt-1">
         <button
           onClick={onCancel}
@@ -443,19 +357,13 @@ function Field({
 }: {
   label: string;
   hint?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">
-        {label}
-      </span>
+      <span className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">{label}</span>
       {children}
-      {hint && (
-        <span className="mt-1 block text-[11px] text-gray-400 dark:text-gray-500">
-          {hint}
-        </span>
-      )}
+      {hint && <span className="mt-1 block text-xs text-gray-400">{hint}</span>}
     </label>
   );
 }

@@ -101,7 +101,7 @@ export class SpendingsCategorizerStack extends cdk.Stack {
       runtime: lambda.Runtime.NODEJS_20_X,
       handler: "devices.handler",
       code: lambda.Code.fromAsset(backendDist, {
-        exclude: ["auth.*", "statements.*", "categories.*", "families.*", "accounts.*", "pierre.*", "reminders.*"],
+        exclude: ["auth.*", "statements.*", "categories.*", "families.*", "accounts.*", "pierre.*", "pluggy.*", "reminders.*"],
       }),
       environment: sharedEnv,
       timeout: cdk.Duration.seconds(10),
@@ -113,10 +113,34 @@ export class SpendingsCategorizerStack extends cdk.Stack {
       runtime: lambda.Runtime.NODEJS_20_X,
       handler: "reminders.handler",
       code: lambda.Code.fromAsset(backendDist, {
-        exclude: ["auth.*", "statements.*", "categories.*", "families.*", "accounts.*", "devices.*", "pierre.*"],
+        exclude: ["auth.*", "statements.*", "categories.*", "families.*", "accounts.*", "devices.*", "pierre.*", "pluggy.*"],
       }),
       environment: sharedEnv,
       timeout: cdk.Duration.seconds(10),
+      memorySize: 256,
+    });
+
+    const pluggyFunction = new lambda.Function(this, "PluggyFunction", {
+      functionName: "spendings-categorizer-pluggy",
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: "pluggy.handler",
+      code: lambda.Code.fromAsset(backendDist, {
+        exclude: ["auth.*", "families.*", "categories.*", "devices.*", "reminders.*", "pierre.*"],
+      }),
+      environment: {
+        ...sharedEnv,
+        PLUGGY_CLIENT_ID: process.env.PLUGGY_CLIENT_ID || "",
+        PLUGGY_CLIENT_SECRET: process.env.PLUGGY_CLIENT_SECRET || "",
+        PLUGGY_WEBHOOK_URL: process.env.PLUGGY_WEBHOOK_URL || "",
+        PLUGGY_WEBHOOK_SECRET: process.env.PLUGGY_WEBHOOK_SECRET || "",
+        PLUGGY_WEBHOOK_SECRET_PREVIOUS: process.env.PLUGGY_WEBHOOK_SECRET_PREVIOUS || "",
+        APNS_KEY_ID: process.env.APNS_KEY_ID || "",
+        APNS_TEAM_ID: process.env.APNS_TEAM_ID || "B2P4VVXRT2",
+        APNS_BUNDLE_ID: process.env.APNS_BUNDLE_ID || "com.lucasdelevy.aletheia",
+        APNS_KEY_P8: process.env.APNS_KEY_P8 || "",
+        APNS_PRODUCTION: process.env.APNS_PRODUCTION || "false",
+      },
+      timeout: cdk.Duration.seconds(60),
       memorySize: 256,
     });
 
@@ -125,7 +149,7 @@ export class SpendingsCategorizerStack extends cdk.Stack {
       runtime: lambda.Runtime.NODEJS_20_X,
       handler: "pierre.handler",
       code: lambda.Code.fromAsset(backendDist, {
-        exclude: ["auth.*", "families.*", "categories.*", "devices.*", "reminders.*"],
+        exclude: ["auth.*", "families.*", "categories.*", "devices.*", "reminders.*", "pluggy.*"],
       }),
       environment: {
         ...sharedEnv,
@@ -144,6 +168,11 @@ export class SpendingsCategorizerStack extends cdk.Stack {
       targets: [new targets.LambdaFunction(pierreFunction)],
     });
 
+    new events.Rule(this, "PluggySyncSchedule", {
+      schedule: events.Schedule.rate(cdk.Duration.minutes(5)),
+      targets: [new targets.LambdaFunction(pluggyFunction)],
+    });
+
     table.grantReadWriteData(authFunction);
     table.grantReadWriteData(statementsFunction);
     table.grantReadWriteData(familiesFunction);
@@ -152,6 +181,7 @@ export class SpendingsCategorizerStack extends cdk.Stack {
     table.grantReadWriteData(devicesFunction);
     table.grantReadWriteData(remindersFunction);
     table.grantReadWriteData(pierreFunction);
+    table.grantReadWriteData(pluggyFunction);
 
     const httpApi = new apigatewayv2.HttpApi(this, "HttpApi", {
       apiName: "spendings-categorizer-api",
@@ -343,6 +373,36 @@ export class SpendingsCategorizerStack extends cdk.Stack {
       path: "/pierre/sync",
       methods: [apigatewayv2.HttpMethod.POST],
       integration: pierreIntegration,
+    });
+
+    const pluggyIntegration = new integrations.HttpLambdaIntegration(
+      "PluggyIntegration",
+      pluggyFunction,
+    );
+    httpApi.addRoutes({
+      path: "/pluggy/connect-token",
+      methods: [apigatewayv2.HttpMethod.POST],
+      integration: pluggyIntegration,
+    });
+    httpApi.addRoutes({
+      path: "/pluggy/items",
+      methods: [apigatewayv2.HttpMethod.GET, apigatewayv2.HttpMethod.POST],
+      integration: pluggyIntegration,
+    });
+    httpApi.addRoutes({
+      path: "/pluggy/items/{id}",
+      methods: [apigatewayv2.HttpMethod.DELETE],
+      integration: pluggyIntegration,
+    });
+    httpApi.addRoutes({
+      path: "/pluggy/sync",
+      methods: [apigatewayv2.HttpMethod.POST],
+      integration: pluggyIntegration,
+    });
+    httpApi.addRoutes({
+      path: "/pluggy/webhook",
+      methods: [apigatewayv2.HttpMethod.POST],
+      integration: pluggyIntegration,
     });
 
     const defaultStage = httpApi.defaultStage!.node

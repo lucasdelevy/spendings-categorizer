@@ -230,6 +230,21 @@ const en = {
     apiKeyExpiredBanner: "Open Finance key expired",
     apiKeyExpiredBody:
       "Sync has stopped for {{names}}. Generate a new Pierre API key, then paste it on the account.",
+    pluggyTitle: "Pluggy connections",
+    pluggyIntro:
+      "Connect the banks authorized for this Pluggy application. Aletheia stores only the connection id and reads transactions on the server.",
+    pluggyConnect: "Connect bank",
+    pluggySync: "Sync now",
+    pluggyEmpty: "No Pluggy connections yet.",
+    pluggyNeedsReconnect: "Needs reconnect",
+    pluggyReconnect: "Reconnect",
+    pluggyDisconnect: "Disconnect",
+    pluggyDisconnectConfirm: 'Disconnect "{{name}}"? Past transactions stay in Aletheia.',
+    pluggyConnectFailed: "Could not connect the bank.",
+    pluggySyncFailed: "Could not sync Pluggy transactions.",
+    pluggyDisconnectFailed: "Could not disconnect the bank.",
+    pluggyReconnectBanner: "Bank connection needs attention",
+    pluggyReconnectBody: "Reconnect {{names}} from Accounts to resume sync.",
     getNewPierreKey: "Get new Pierre key",
     pasteKeyOnAccount: "Paste key on account",
     saveKey: "Save key",
@@ -406,6 +421,9 @@ const en = {
       phase22Title: "Reminder Recurrence",
       phase22Desc:
         "Reminders now have a first due date and repeat once, every month, or every year. The list shows each upcoming occurrence across the next months so you can mark that date paid. Creating or editing a reminder is a separate screen from the occurrence list.",
+      phase23Title: "Pluggy Connect and Sync",
+      phase23Desc:
+        "You can connect a bank through Pluggy on Accounts. Aletheia asks the server for a short Connect Token, the widget returns the connection, and sync imports new transactions into the same months the dashboard already shows. Pierre key paste is gone in the app source. Older Pierre sync statements stay in the month list. Production deploy waits on Lucas.",
     },
   },
 

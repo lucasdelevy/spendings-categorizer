@@ -54,7 +54,8 @@
 | Family meta   | `FAMILY#<familyId>`   | `META`                    | name, createdBy, createdAt                              |
 | Family member | `FAMILY#<familyId>`   | `MEMBER#<userId>`         | email, name, picture, role, status, joinedAt            |
 | Category config | `FAMILY#<familyId>` or `USER#<userId>` | `CATCONFIG` | categories, ignore, rename, limitAlertPercent?, updatedAt |
-| Account       | `FAMILY#<familyId>` or `USER#<userId>` | `ACCT#<accountId>` | name, type (bank/card), closingDay?, dueDay?, apiKeyEncrypted?, apiKeyHint?, apiKeyStatus?, createdBy, createdAt, updatedAt |
+| Account       | `FAMILY#<familyId>` or `USER#<userId>` | `ACCT#<accountId>` | name, type (bank/card), closingDay?, dueDay?, apiKeyEncrypted?, apiKeyHint?, apiKeyStatus?, pluggyAccountId?, pluggyItemId?, createdBy, createdAt, updatedAt |
+| Pluggy connection | `FAMILY#<familyId>` or `USER#<userId>` | `PLUGGY#<itemId>` | itemId, connectorId?, connectorName?, status, executionStatus?, clientUserId?, needsReconnect, createdBy, createdAt, updatedAt |
 | Device        | `USER#<userId>`       | `DEVICE#<token>`          | token, platform (`ios`), locale, updatedAt                  |
 | Limit alert   | `FAMILY#<familyId>` or `USER#<userId>` | `LIMITALERT#<YYYYMM>#<category>` | percent, threshold, notifiedAt |
 | Payment reminder | `FAMILY#<familyId>` or `USER#<userId>` | `REMINDER#<id>` | name, dayOfMonth, startDate?, recurrence? (`once` \| `monthly` \| `yearly`), createdBy, createdAt, updatedAt |
@@ -166,8 +167,18 @@ Open Finance API keys attached to an account are encrypted before being persiste
 - Storage format: `v1:<base64-iv>:<base64-tag>:<base64-ciphertext>` in the `apiKeyEncrypted` attribute.
 - Side-channel hint: a `apiKeyHint` field stores `••<last4>` so the UI can show the user which key is configured without exposing it.
 - Expiry flag: Pierre sync sets `apiKeyStatus: "expired"` when Pierre returns `expired_api_key` or `invalid_api_key`. The accounts API exposes this as `apiKeyExpired: true`. Saving a new key (or a successful sync) clears the flag.
-- Decryption: only the Pierre sync Lambda imports `decryptApiKey`. The accounts handler never returns the ciphertext or plaintext — it returns a sanitized `{ hasApiKey, apiKeyHint, apiKeyExpired }` projection via `toPublicAccount`.
+- Decryption: `decryptApiKey` remains available for stored Pierre keys. The accounts handler never returns the ciphertext or plaintext — it returns a sanitized `{ hasApiKey, apiKeyHint, apiKeyExpired }` projection via `toPublicAccount`. Pierre sync no longer reads those keys.
 - Rotation: rotate by setting a new `ACCOUNT_KEY_SECRET` and re-saving each account's API key (frontend re-submits the value), since the legacy ciphertext will no longer authenticate.
+
+## Pluggy Open Finance
+
+Pluggy is the Open Finance provider in source. Production Pierre keeps running until Lucas deploys.
+
+- Credentials: the Pluggy Lambda reads `PLUGGY_CLIENT_ID` and `PLUGGY_CLIENT_SECRET` from env, exchanges them for a Pluggy API key, and never returns either value to web or iOS.
+- Connect: `POST /pluggy/connect-token` (JWT, family manager) returns a short-lived Connect Token. The client widget sends `item.id` to `POST /pluggy/items`. `GET /pluggy/items` lists stored connections. `DELETE /pluggy/items/{id}` removes the Item at Pluggy when possible and deletes the local record.
+- Sync: `POST /pluggy/sync` and an EventBridge rule every 5 minutes import accounts and transactions into `STMT#` records named `Pluggy Sync (...)`. The schedule reads data Pluggy has already collected.
+- Webhook: `POST /pluggy/webhook` accepts Pluggy item and transaction events and imports the stored Item. When `PLUGGY_WEBHOOK_SECRET` is set, the handler requires a valid `X-Pluggy-Signature`. Connect Token sends `options.webhookUrl` only when `PLUGGY_WEBHOOK_URL` is a public HTTPS URL. The 5-minute poll stays as a fallback. The route is not deployed yet.
+- The public connection shape is `{ itemId, connectorId, connectorName, status, executionStatus, needsReconnect, createdAt, updatedAt }`.
 
 ## Card Statement Bucketing (vencimento)
 

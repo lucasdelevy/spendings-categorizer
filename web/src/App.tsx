@@ -16,6 +16,7 @@ import AccountsPage from "./pages/AccountsPage";
 import RemindersPage from "./pages/RemindersPage";
 import AboutPage from "./pages/AboutPage";
 import { useAccounts } from "./hooks/useAccounts";
+import { usePluggyConnections } from "./hooks/usePluggyConnections";
 import MonthSelector from "./components/MonthSelector";
 import SaveConfirmBar from "./components/SaveConfirmBar";
 import FamilyUploader from "./components/FamilyUploader";
@@ -109,6 +110,7 @@ export default function App() {
   const canManage = canManageFamily(user);
   const { config: catConfig, refresh: refreshConfig, save: saveCatConfig } = useCategoryConfig(!!user);
   const { accounts, refresh: refreshAccounts } = useAccounts(!!user);
+  const { connections: pluggyConnections, refresh: refreshPluggy } = usePluggyConnections(!!user);
 
   const [savedMonths, setSavedMonths] = useState<SavedStatementItem[]>([]);
   const [selectedMonth, setSelectedMonth] = useState<string>(currentYearMonth());
@@ -174,6 +176,11 @@ export default function App() {
       setLoadingData(false);
     }
   }, [canManage]);
+
+  useEffect(() => {
+    if (!user) return;
+    void refreshPluggy();
+  }, [user, refreshPluggy]);
 
   useEffect(() => {
     if (!user) return;
@@ -470,7 +477,7 @@ export default function App() {
       )}
 
       {activePage === "accounts" && (
-        <AccountsPage onBack={() => { setShowAccounts(false); refreshAccounts(); }} />
+        <AccountsPage onBack={() => { setShowAccounts(false); refreshAccounts(); void refreshPluggy(); }} />
       )}
 
       {activePage === "reminders" && (
@@ -509,7 +516,9 @@ export default function App() {
           </div>
 
           <OpenFinanceExpiredBanner
-              accounts={accounts}
+              pluggyReconnectNames={pluggyConnections
+                .filter((c) => c.needsReconnect)
+                .map((c) => c.connectorName || c.itemId)}
               onManageAccounts={() => {
                 setShowCategories(false);
                 setShowFamily(false);
