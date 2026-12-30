@@ -1,7 +1,7 @@
 # Task 03 — Sync accounts and transactions into statements
 
 **Epic:** [Aletheia-0004](./Aletheia-0004.md)  
-**Status:** Pending  
+**Status:** Done  
 **Depends on:** [02-connection-storage-and-connect-routes.md](./02-connection-storage-and-connect-routes.md)
 
 ## Description
@@ -22,12 +22,12 @@ Limit alerts run after a successful manual sync, same as Pierre.
 
 ## Acceptance criteria
 
-- [ ] Sync requires auth and a configured Pluggy connection (stored or listed).
-- [ ] Unmatched Pluggy bank and card accounts become local accounts.
-- [ ] Imported rows carry `accountId`, `billingMonth`, `origin: "openfinance"`, and `externalId`.
-- [ ] A second sync of the same window imports zero duplicates.
-- [ ] Manage Months treats `Pluggy Sync` file names as Open Finance, and still treats `Pierre Sync` that way.
-- [ ] Unit tests cover account matching and the no-patch rule for MeuPluggy.
+- [x] Sync requires auth and a configured Pluggy connection (stored or listed).
+- [x] Unmatched Pluggy bank and card accounts become local accounts.
+- [x] Imported rows carry `accountId`, `billingMonth`, `origin: "openfinance"`, and `externalId`.
+- [x] A second sync of the same window imports zero duplicates.
+- [x] Manage Months treats `Pluggy Sync` file names as Open Finance, and still treats `Pierre Sync` that way.
+- [x] Unit tests cover account matching and the no-patch rule for MeuPluggy.
 
 ## Reference
 

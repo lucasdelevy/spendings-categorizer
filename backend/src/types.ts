@@ -116,6 +116,10 @@ export interface AccountRecord {
   apiKeyHint?: string;
   /** Set by Pierre sync when the stored key is expired or invalid. */
   apiKeyStatus?: "expired";
+  /** Pluggy account id this local account was matched or created from. */
+  pluggyAccountId?: string;
+  /** Pluggy Item that owns `pluggyAccountId`. */
+  pluggyItemId?: string;
   createdBy: string;
   createdAt: string;
   updatedAt: string;

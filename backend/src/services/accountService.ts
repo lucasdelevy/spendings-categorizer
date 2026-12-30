@@ -271,6 +271,35 @@ export async function listOwnersWithApiKeys(): Promise<AccountOwner[]> {
   return owners;
 }
 
+export async function linkPluggyAccount(
+  account: AccountRecord,
+  pluggyAccountId: string,
+  pluggyItemId: string,
+  closingDay?: number,
+): Promise<AccountRecord> {
+  const sets = ["pluggyAccountId = :paid", "pluggyItemId = :piid", "updatedAt = :now"];
+  const values: Record<string, unknown> = {
+    ":paid": pluggyAccountId,
+    ":piid": pluggyItemId,
+    ":now": new Date().toISOString(),
+  };
+  if (account.type === "card" && closingDay && !account.closingDay) {
+    sets.push("closingDay = :cd");
+    values[":cd"] = closingDay;
+  }
+
+  const updated = await docClient.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: { PK: account.PK, SK: account.SK },
+      UpdateExpression: `SET ${sets.join(", ")}`,
+      ExpressionAttributeValues: values,
+      ReturnValues: "ALL_NEW",
+    }),
+  );
+  return (updated.Attributes as AccountRecord | undefined) ?? account;
+}
+
 export async function deleteAccount(
   userId: string,
   familyId: string | undefined,

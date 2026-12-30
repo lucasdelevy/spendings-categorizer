@@ -381,6 +381,11 @@ export class SpendingsCategorizerStack extends cdk.Stack {
       methods: [apigatewayv2.HttpMethod.DELETE],
       integration: pluggyIntegration,
     });
+    httpApi.addRoutes({
+      path: "/pluggy/sync",
+      methods: [apigatewayv2.HttpMethod.POST],
+      integration: pluggyIntegration,
+    });
 
     const defaultStage = httpApi.defaultStage!.node
       .defaultChild as apigatewayv2.CfnStage;

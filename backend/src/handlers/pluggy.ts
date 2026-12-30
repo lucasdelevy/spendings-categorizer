@@ -19,6 +19,7 @@ import {
   saveConnection,
   toPublicConnection,
 } from "../services/pluggyConnectionService.js";
+import { getDefaultSyncMonths, syncPluggyOwner } from "../services/pluggySyncService.js";
 import type { JWTPayload } from "../types.js";
 
 function respond(statusCode: number, body: unknown, origin?: string): APIGatewayProxyResultV2 {
@@ -114,6 +115,30 @@ export async function handler(
       const record = connectionFromItem(item, { userId: user.userId, familyId }, existing);
       await saveConnection(record);
       return respond(200, { connection: toPublicConnection(record) }, origin);
+    }
+
+    if (method === "POST" && path === "/pluggy/sync") {
+      const body = JSON.parse(apiEvent.body || "{}") as {
+        yearMonth?: string;
+        manualUpdate?: boolean;
+      };
+      const months =
+        typeof body.yearMonth === "string" && /^\d{6}$/.test(body.yearMonth)
+          ? [body.yearMonth]
+          : getDefaultSyncMonths();
+      const result = await syncPluggyOwner({
+        userId: user.userId,
+        familyId,
+        uploadedBy: {
+          userId: user.userId,
+          name: userRecord.name,
+          picture: userRecord.picture,
+        },
+        yearMonths: months,
+        manualUpdate: body.manualUpdate === true,
+        notifyLimits: true,
+      });
+      return respond(200, { months, result }, origin);
     }
 
     if (method === "DELETE" && path.startsWith("/pluggy/items/")) {
