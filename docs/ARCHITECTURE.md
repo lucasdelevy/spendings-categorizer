@@ -167,12 +167,12 @@ Open Finance API keys attached to an account are encrypted before being persiste
 - Storage format: `v1:<base64-iv>:<base64-tag>:<base64-ciphertext>` in the `apiKeyEncrypted` attribute.
 - Side-channel hint: a `apiKeyHint` field stores `••<last4>` so the UI can show the user which key is configured without exposing it.
 - Expiry flag: Pierre sync sets `apiKeyStatus: "expired"` when Pierre returns `expired_api_key` or `invalid_api_key`. The accounts API exposes this as `apiKeyExpired: true`. Saving a new key (or a successful sync) clears the flag.
-- Decryption: only the Pierre sync Lambda imports `decryptApiKey`. The accounts handler never returns the ciphertext or plaintext — it returns a sanitized `{ hasApiKey, apiKeyHint, apiKeyExpired }` projection via `toPublicAccount`.
+- Decryption: `decryptApiKey` remains available for stored Pierre keys. The accounts handler never returns the ciphertext or plaintext — it returns a sanitized `{ hasApiKey, apiKeyHint, apiKeyExpired }` projection via `toPublicAccount`. Pierre sync no longer reads those keys.
 - Rotation: rotate by setting a new `ACCOUNT_KEY_SECRET` and re-saving each account's API key (frontend re-submits the value), since the legacy ciphertext will no longer authenticate.
 
 ## Pluggy Open Finance
 
-Pierre sync stays in place. Pluggy is a second provider, implemented in source and not deployed until Lucas asks.
+Pluggy is the Open Finance provider in source. Production Pierre keeps running until Lucas deploys.
 
 - Credentials: the Pluggy Lambda reads `PLUGGY_CLIENT_ID` and `PLUGGY_CLIENT_SECRET` from env, exchanges them for a Pluggy API key, and never returns either value to web or iOS.
 - Connect: `POST /pluggy/connect-token` (JWT, family manager) returns a short-lived Connect Token. The client widget sends `item.id` to `POST /pluggy/items`. `GET /pluggy/items` lists stored connections. `DELETE /pluggy/items/{id}` removes the Item at Pluggy when possible and deletes the local record.

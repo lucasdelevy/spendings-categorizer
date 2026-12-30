@@ -128,7 +128,6 @@ export default function DashboardScreen() {
     setRefreshing(true);
     try {
       await refreshAccounts({ silent: true });
-      await api.post("/pierre/sync").catch(() => undefined);
       await api.post("/pluggy/sync", { manualUpdate: true }).catch(() => undefined);
       await refreshAccounts({ silent: true });
       monthCache.current.delete(selectedMonth);
@@ -188,7 +187,6 @@ export default function DashboardScreen() {
       />
 
       <OpenFinanceExpiredBanner
-        accounts={accounts}
         pluggyReconnectNames={pluggyConnections
           .filter((c) => c.needsReconnect)
           .map((c) => c.connectorName || c.itemId)}

@@ -10,7 +10,7 @@ Aletheia currently pulls bank and card transactions from Pierre. Each local acco
 
 Pluggy replaces that provider. The application credentials stay on the server (`PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`). The browser and the iOS app only receive a short-lived Connect Token. One Pluggy application can hold several bank connections (Items) on the same credentials. After a connection succeeds, Aletheia stores the Item id, reads accounts and transactions with the server API key, and writes new rows into the statements the dashboard already loads.
 
-Pierre stays enabled in source and in production. Retirement is deferred until Lucas decides. Production Pierre, Lambda deploys, and `APNS_PRODUCTION` stay as they are until Lucas says to apply them.
+Pierre stays enabled in production. After Pluggy import was verified, source stops fetching Pierre transactions. The Pierre schedule still evaluates payment reminders. Production Pierre, Lambda deploys, and `APNS_PRODUCTION` stay as they are until Lucas says to apply them.
 
 ## Scope
 
@@ -18,17 +18,18 @@ Pierre stays enabled in source and in production. Retirement is deferred until L
 - Persist each connection (Item id, connector, status) under the same owner key used for accounts (`USER#` or `FAMILY#`).
 - Map Pluggy accounts onto local bank/card accounts, creating a local account when none matches, and keep the card closing-day billing month.
 - Import new transactions into existing statement records with the current category, ignore, rename, and dedup rules. Origin stays `openfinance`. Prefer Pluggy `providerId` as `externalId` when the connector returns one, otherwise the Pluggy transaction id.
-- Web and iOS: connect, list, reconnect, disconnect, and manual sync. The Pierre key form stays.
+- Web and iOS: connect, list, reconnect, disconnect, and manual sync.
 - Infra source: Pluggy Lambda, env vars, routes, and a 5-minute schedule that reads data Pluggy has already collected.
 - Feature log and architecture notes when the user-facing path lands.
-- Pierre retirement stays a later task and is not implemented in this pass.
+- After import works, disable Pierre fetch in source. Leave the production Pierre Lambda running.
+- After Pierre is disabled in source, add a Pluggy webhook so updates do not depend only on the 5-minute poll.
 
 ## Out of scope
 
 - Deploying Lambda, changing live AWS resources, or turning production Pierre off.
 - Setting `APNS_PRODUCTION`.
 - Pluggy payments, investments, identity, loans, and enrichment categories. Aletheia keeps its own category rules.
-- A Pluggy webhook receiver. The Connect success callback registers the Item, and the 5-minute schedule re-reads stored Items. Lucas is deciding whether a webhook should come after this migration or replace the poll earlier.
+- Deploying the webhook, or registering its URL in the Pluggy Dashboard. That waits until Lucas deploys.
 - Asking the bank for a fresh collection on the 5-minute schedule. Pluggy owns Item updates (Passport refreshes about every 24 hours; proxy Items cannot be updated with `PATCH`). Manual sync re-reads collected transactions. `PATCH /items/{id}` is used only when the Item is a normal updatable connection and the user asked for a sync.
 - Android.
 
@@ -60,7 +61,8 @@ Read from the Pluggy docs before implementation: application auth, Connect Token
 7. **Statements.** Same billing-month, ignore, category, rename, and two-pass dedup path as Pierre. New records are named `Pluggy Sync (...)`. Manage Months treats both prefixes as Open Finance.
 8. **Health.** Item `LOGIN_ERROR` (including `USER_AUTHORIZATION_EXPIRED` on MeuPluggy) marks the connection as needing reconnect. The banner opens Connect in update mode, or starts a new MeuPluggy authorization when the proxy Item cannot be updated.
 9. **Schedule.** A Pluggy EventBridge rule every 5 minutes imports collected transactions and then runs limit alerts. Payment reminders stay on the Pierre schedule so the two schedules do not double-send.
-10. **Retirement.** Deferred. Pierre fetch, Pierre routes, and the Pierre key UI stay until Lucas asks to disable them.
+10. **Retirement.** Source stops Pierre fetches after import works. `POST /pierre/sync` returns 410. The Pierre schedule keeps payment reminders. Production Pierre is not disabled.
+11. **Webhook.** After that source cutover, `POST /pluggy/webhook` imports a stored Item when Pluggy reports an update. The 5-minute poll stays as a fallback until the public URL is live.
 
 ## Tasks
 
@@ -73,7 +75,8 @@ Read from the Pluggy docs before implementation: application auth, Connect Token
 | 5 | Web connect and sync UI | [05-web-connect-and-sync-ui.md](./05-web-connect-and-sync-ui.md) | Done |
 | 6 | iOS connect and sync UI | [06-ios-connect-and-sync-ui.md](./06-ios-connect-and-sync-ui.md) | Done |
 | 7 | Feature log and architecture notes | [07-feature-log-and-architecture.md](./07-feature-log-and-architecture.md) | Done |
-| 8 | Retire Pierre sync in source | [08-retire-pierre-sync.md](./08-retire-pierre-sync.md) | Deferred |
+| 8 | Retire Pierre sync in source | [08-retire-pierre-sync.md](./08-retire-pierre-sync.md) | Done |
+| 9 | Pluggy webhook import | [09-pluggy-webhook-import.md](./09-pluggy-webhook-import.md) | Pending |
 
 ## Suggested implementation order
 
@@ -83,7 +86,8 @@ Read from the Pluggy docs before implementation: application auth, Connect Token
 4. **Schedule (4):** 5-minute read of stored connections, plus limit alerts.
 5. **Clients (5–6):** Web, then iOS, Connect and sync. Pierre key UI remains.
 6. **Docs (7):** Feature log required by `AGENTS.md`.
-7. **Retire (8):** Deferred. Do not disable Pierre until Lucas decides.
+7. **Retire (8):** After import works, stop Pierre fetch in source. Do not disable the production Pierre Lambda.
+8. **Webhook (9):** Import on Pluggy events so new transactions do not wait only for the 5-minute poll.
 
 ## Parity checklist
 
@@ -97,5 +101,6 @@ Read from the Pluggy docs before implementation: application auth, Connect Token
 - [x] Web and iOS can connect, reconnect, and sync
 - [x] Limit alerts still run after a sync
 - [x] Payment reminders still run on the Pierre schedule
-- [x] Pierre key paste UI remains while retirement is deferred
+- [x] Pierre key paste UI is gone in source after the retirement task
 - [x] Production Pierre is unchanged until Lucas asks to deploy
+- [ ] Pluggy webhook imports a stored Item without waiting for the poll

@@ -516,7 +516,6 @@ export default function App() {
           </div>
 
           <OpenFinanceExpiredBanner
-              accounts={accounts}
               pluggyReconnectNames={pluggyConnections
                 .filter((c) => c.needsReconnect)
                 .map((c) => c.connectorName || c.itemId)}
