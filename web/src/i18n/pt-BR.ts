@@ -398,7 +398,7 @@ const ptBR = {
         "Dropdown substituído por título centralizado do mês, setas de navegação e linha do tempo com pontos. Suporte a swipe no trackpad, gestos touch e setas do teclado. Cache em memória para troca instantânea de mês.",
       phase11Title: "Integração Pierre Open Finance",
       phase11Desc:
-        "Sincronização automática de transações via API Pierre Finance a cada 5 minutos. Deduplicação entre fontes evita duplicação entre uploads CSV e dados do Open Finance. Cada transação exibe sua origem (API ou CSV).",
+        "Sincronização automática de transações via API Pierre Finance a cada 5 minutos. Deduplicação entre fontes evita duplicação entre uploads CSV e dados do Open Finance. Cada transação exibe sua origem (API ou CSV). Depois a Pluggy substituiu a Pierre como importadora.",
       phase12Title: "Limites de Gasto por Categoria",
       phase12Desc:
         "Defina limites de gasto diários, semanais ou mensais por categoria. Barras de progresso nos cabeçalhos de categoria mostram gasto vs orçamento com indicadores coloridos (verde/âmbar/vermelho). Banner no dashboard alerta quando limites são excedidos.",
@@ -407,13 +407,13 @@ const ptBR = {
         "Nova aba \"Todas\" (padrão) no dashboard lista todas as transações do mês em uma única tabela ordenada por data (mais recentes primeiro), com coluna de categoria. A visão por categoria continua a um clique de distância. Também corrigida a ordenação por categoria que colocava transações antigas acima das mais recentes ao mesclar datas do banco (DD/MM/AAAA) e cartão (AAAA-MM-DD).",
       phase14Title: "Gerenciamento de Contas e Cartões",
       phase14Desc:
-        "Contas e cartões agora são entidades de primeira classe: cada transação pode ser vinculada a uma conta bancária ou cartão de crédito. Cartões têm um dia de fechamento (vencimento, padrão 30) para que as transações sejam agrupadas na fatura mensal correta. Chaves de API Open Finance por conta são armazenadas criptografadas com AES-256-GCM e descriptografadas apenas dentro do worker de sincronização — o frontend só vê os últimos 4 caracteres como dica. A sincronização Pierre itera por todas as contas com chave, suportando múltiplos bancos e cartões em paralelo.",
+        "Contas e cartões passaram a ser entidades de primeira classe: cada transação pode ser vinculada a uma conta bancária ou cartão de crédito. Cartões têm um dia de fechamento (vencimento, padrão 30) para que as transações sejam agrupadas na fatura mensal correta. Chaves de API Open Finance por conta eram armazenadas criptografadas com AES-256-GCM. A sincronização Pierre usava essas chaves na época. A importação Open Finance agora roda na Pluggy.",
       phase15Title: "Reconexão da chave Open Finance",
       phase15Desc:
-        "Quando a Pierre informa que a chave de API expirou ou é inválida, a conta é marcada e um aviso no dashboard pede para gerar uma nova chave no site da Pierre e colá-la em Contas. Salvar a chave nova limpa o aviso e retoma a sincronização a cada 5 minutos.",
+        "Quando a Pierre informava que a chave de API tinha expirado ou era inválida, a conta era marcada e um aviso no dashboard pedia para gerar uma nova chave no site da Pierre e colá-la em Contas. A busca da Pierre agora está desligada. O aviso de reconexão lista conexões da Pluggy que precisam reconectar.",
       phase16Title: "Notificações de limite de gasto",
       phase16Desc:
-        "O app iOS pode avisar quando uma categoria com limite de gasto atinge um percentual que você escolhe (padrão 80%). A sincronização da Pierre a cada 5 minutos confere o gasto atual e envia um push uma vez por categoria por mês, para não repetir o alerta enquanto o gasto continuar acima da linha.",
+        "O app iOS pode avisar quando uma categoria com limite de gasto atinge um percentual que você escolhe (padrão 80%). Depois de uma importação da Pluggy, o backend confere o gasto atual e envia um push uma vez por categoria por mês, para não repetir o alerta enquanto o gasto continuar acima da linha.",
       phase17Title: "Sem match fica Sem Categoria",
       phase17Desc:
         "As categorias da Open Finance da Pierre deixam de ser importadas como categorias novas no Aletheia. Se a transação não casar com uma keyword sua, ela fica em Sem Categoria. Abrir o mês reaplica as regras, então rótulos antigos da Pierre caem nesse bucket a menos que uma keyword case.",
@@ -434,7 +434,7 @@ const ptBR = {
         "Cada lembrete tem uma primeira data e se repete uma vez, todo mês ou todo ano. A lista mostra as ocorrências dos próximos meses para marcar aquela data como paga. Criar ou editar fica em uma tela separada da lista.",
       phase23Title: "Conexão e sincronização Pluggy",
       phase23Desc:
-        "Você pode conectar um banco pela Pluggy em Contas. O Aletheia pede ao servidor um Connect Token curto, o widget devolve a conexão, e a sincronização importa as transações novas para os mesmos meses que o dashboard já mostra. A colagem da chave Pierre saiu do código do app. Extratos antigos da sincronização Pierre continuam na lista do mês. O deploy em produção espera o Lucas.",
+        "As conexões bancárias passam pela Pluggy. O Aletheia pede ao servidor um Connect Token curto, guarda a conexão, e a importação grava as transações novas nos mesmos meses que o dashboard já mostra. A colagem da chave Pierre saiu. POST /pierre/sync devolve 410. Extratos antigos da sincronização Pierre continuam na lista do mês. Contas depois tirou o widget de conexão.",
       phase24Title: "Renomear e excluir contas",
       phase24Desc:
         "Contas não mostra mais Conectar banco, Sincronizar agora nem Desconectar. Cada conta tem Renomear e Excluir. O nome novo aparece no painel de transações. Excluir uma conta da Pluggy também guarda esse id da Pluggy para a próxima sincronização não recriar a conta.",

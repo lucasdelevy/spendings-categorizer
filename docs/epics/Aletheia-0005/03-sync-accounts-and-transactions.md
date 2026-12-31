@@ -18,7 +18,11 @@ For each stored Item (or Items discovered with `GET /v2/items` when that call su
 
 When the user asks for a manual update and the Item is not a MeuPluggy proxy, `PATCH /items/{id}` may be attempted. A `409` frequency limit is ignored and the import still reads whatever Pluggy already has. Proxy Items are never patched.
 
-Limit alerts run after a successful manual sync, same as Pierre.
+Limit alerts run after a successful manual sync.
+
+## Current source
+
+Pierre no longer syncs. Limit alerts run after Pluggy import on the Pluggy Lambda. Deleting a Pluggy-linked account writes `PLUGGYSKIP#<pluggyAccountId>` so a later sync does not recreate it.
 
 ## Acceptance criteria
 

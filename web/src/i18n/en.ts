@@ -395,7 +395,7 @@ const en = {
         "Replaced the dropdown with a centered month title, chevron arrows, and a dot timeline. Supports trackpad swipe, touch gestures, and keyboard arrows. In-memory cache for instant month switching.",
       phase11Title: "Pierre Open Finance Integration",
       phase11Desc:
-        "Automatic transaction sync via Pierre Finance API every 5 minutes. Cross-source deduplication prevents double-counting between CSV uploads and Open Finance data. Each transaction shows its origin (API or CSV).",
+        "Automatic transaction sync via Pierre Finance API every 5 minutes. Cross-source deduplication prevents double-counting between CSV uploads and Open Finance data. Each transaction shows its origin (API or CSV). Pluggy later replaced Pierre as the importer.",
       phase12Title: "Category Spending Limits",
       phase12Desc:
         "Set daily, weekly, or monthly spending limits per category. Progress bars on category headers show spend vs budget with color-coded warnings (green/amber/red). Dashboard banner alerts when limits are breached.",
@@ -404,13 +404,13 @@ const en = {
         "New default \"All\" tab on the dashboard lists every transaction for the month in a single table sorted by date (newest first), with a category column. The existing \"By Category\" accordion is one click away. Also fixed per-category sorting that was placing older transactions above newer ones when bank (DD/MM/YYYY) and card (YYYY-MM-DD) dates were merged.",
       phase14Title: "Bank Accounts & Cards Management",
       phase14Desc:
-        "First-class accounts and cards: each transaction can be tied to a bank account or credit card. Cards have a closing day (vencimento, default 30) so transactions are bucketed into the correct monthly bill window. Per-account Open Finance API keys are stored encrypted with AES-256-GCM and only decrypted inside the sync worker — the frontend only ever sees a last-4 hint. Pierre sync iterates every account with a key, supporting multiple banks and cards in parallel.",
+        "First-class accounts and cards: each transaction can be tied to a bank account or credit card. Cards have a closing day (vencimento, default 30) so transactions are bucketed into the correct monthly bill window. Per-account Open Finance API keys were stored encrypted with AES-256-GCM. Pierre sync used those keys at the time. Open Finance import now runs on Pluggy.",
       phase15Title: "Open Finance Key Reconnect",
       phase15Desc:
-        "When Pierre reports an expired or invalid API key, the account is flagged and a dashboard banner asks you to generate a new key on Pierre and paste it back into Accounts. Saving a new key clears the flag and resumes the 5-minute sync.",
+        "When Pierre reported an expired or invalid API key, the account was flagged and a dashboard banner asked you to generate a new key on Pierre and paste it back into Accounts. Pierre fetch is now off. The reconnect banner lists Pluggy connections that need reconnect.",
       phase16Title: "Limit Breach Push Notifications",
       phase16Desc:
-        "The iOS app can alert you when a category with a spending limit reaches a threshold you choose (default 80%). Pierre's 5-minute sync checks current spend and sends a push once per category per month, so you are not spammed while it stays over the line.",
+        "The iOS app can alert you when a category with a spending limit reaches a threshold you choose (default 80%). After a Pluggy import, the backend checks current spend and sends a push once per category per month, so you are not spammed while it stays over the line.",
       phase17Title: "Unmatched Transactions Stay Uncategorized",
       phase17Desc:
         "Open Finance categories from Pierre are no longer imported as new Aletheia categories. If a transaction does not match one of your keyword rules, it stays in Sem Categoria. Opening a month re-applies the rules so older Pierre labels collapse into that bucket unless a keyword matches.",
@@ -431,7 +431,7 @@ const en = {
         "Reminders now have a first due date and repeat once, every month, or every year. The list shows each upcoming occurrence across the next months so you can mark that date paid. Creating or editing a reminder is a separate screen from the occurrence list.",
       phase23Title: "Pluggy Connect and Sync",
       phase23Desc:
-        "You can connect a bank through Pluggy on Accounts. Aletheia asks the server for a short Connect Token, the widget returns the connection, and sync imports new transactions into the same months the dashboard already shows. Pierre key paste is gone in the app source. Older Pierre sync statements stay in the month list. Production deploy waits on Lucas.",
+        "Bank connections go through Pluggy. Aletheia asks the server for a short Connect Token, stores the connection, and import writes new transactions into the same months the dashboard already shows. Pierre key paste is gone. POST /pierre/sync returns 410. Older Pierre sync statements stay in the month list. Accounts later dropped the Connect widget.",
       phase24Title: "Rename and Delete Accounts",
       phase24Desc:
         "Accounts no longer shows Connect bank, Sync now, or Disconnect. Each account has Rename and Delete. A new name appears on the transactions dashboard. Deleting a Pluggy account also remembers that Pluggy account so the next sync does not recreate it.",

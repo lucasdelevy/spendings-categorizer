@@ -12,7 +12,13 @@ Record the Pluggy connection path as the next feature-log phase, as required by 
 - `web/src/pages/AboutPage.tsx` — `featureLog` entry
 - `web/src/i18n/en.ts` and `web/src/i18n/pt-BR.ts` — `about.features.phase23Title` / `phase23Desc`
 
-Update `docs/ARCHITECTURE.md` with the Pluggy records, routes, and the rule that client secret and API key stay on the server. Note that production deploy is still pending.
+Update `docs/ARCHITECTURE.md` with the Pluggy records, routes, and the rule that client secret and API key stay on the server.
+
+This docs pass does not rewrite `docs/ARCHITECTURE.md`.
+
+## Current source
+
+Phase 23 and Phase 24 are in HISTORY, web About, iOS About, English, and Portuguese. Live Open Finance behavior is Pluggy import, Pierre 410, Pluggy schedule disabled, Pierre schedule for reminders, and Connect unmounted on Accounts.
 
 ## Acceptance criteria
 

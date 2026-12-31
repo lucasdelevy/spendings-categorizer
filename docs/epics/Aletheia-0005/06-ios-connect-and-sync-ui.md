@@ -12,6 +12,10 @@ Accounts shows stored connections and a Connect button that loads a Connect Toke
 
 The expired-connection banner includes Pluggy connections that need reconnect and navigates to Accounts. Pierre paste-key UI stays until task 08.
 
+## Current source
+
+Phase 24 removed Connect, Sync now, and Disconnect from Accounts. `PluggyConnectModal` is not imported by any screen. Accounts is a rename/delete list. Accounts pull-to-refresh reloads accounts and connections and does not call sync. Dashboard pull-to-refresh still posts `/pluggy/sync`. The reconnect banner lists names and does not open Connect (`onManageAccounts` is not passed). `createPluggyToken` / `registerPluggyItem` / `deletePluggyItem` / `syncPluggy` remain on the iOS hook.
+
 ## Acceptance criteria
 
 - [x] Manager can connect from Accounts and the new Item is listed after success.

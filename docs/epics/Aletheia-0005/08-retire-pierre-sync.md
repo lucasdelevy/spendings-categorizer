@@ -10,12 +10,14 @@ Pluggy sandbox import was verified first: a Pluggy Bank item returned a bank acc
 
 - Pierre Lambda scheduled handler keeps evaluating payment reminders only. It no longer fetches Pierre transactions.
 - `POST /pierre/sync` returns 410 and does not call Pierre.
-- Pluggy schedule continues import and limit alerts. Payment reminders stay on the Pierre schedule.
+- Limit alerts run after a Pluggy import. Payment reminders stay on the Pierre schedule.
 - Web and iOS remove Pierre key paste, Pierre key links, and Pierre sync calls.
-- Account API still accepts stored keys so a later deploy does not have to migrate ciphertext in this task; the UI no longer asks for them.
+- Account API still accepts stored keys; the UI no longer asks for them. No live worker decrypts those keys.
 - Historical `Pierre Sync` statements remain visible under Open Finance.
 
-Do not deploy, do not disable the live Pierre Lambda or its EventBridge rule, and do not change `APNS_PRODUCTION`. Applying this task to production waits for Lucas.
+## Current source
+
+`POST /pierre/sync` returns 410. The Pierre EventBridge rule still runs every 5 minutes for payment reminders. The Pluggy schedule exists with `enabled: false`. Phase 24 later unmounted Connect from Accounts.
 
 ## Acceptance criteria
 
