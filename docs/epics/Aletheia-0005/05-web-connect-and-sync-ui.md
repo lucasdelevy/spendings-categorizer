@@ -19,6 +19,10 @@ The dashboard banner also covers Pluggy connections that need reconnect, and sen
 
 Use the app language and dark mode for the widget. Show sandbox connectors only on localhost. Allow the Pluggy Connect domains already required by the widget if the web CSP or Vite setup blocks them; GitHub Pages has no custom CSP today.
 
+## Current source
+
+Phase 24 removed Connect bank, Sync now, and Disconnect from Accounts. `PluggyConnectionsPanel` is not imported by any page. Accounts lists Pluggy vs other accounts, rename, delete, and manual create. It loads connections for the reconnect banner. The banner lists names and does not open Connect (`onManageAccounts` is not passed). Web has no Sync button.
+
 ## Acceptance criteria
 
 - [x] Family manager can open Connect from Accounts; a read-only member cannot.

@@ -73,7 +73,10 @@ In [Google Cloud Console](https://console.cloud.google.com/):
 
 ### 6. Push notifications
 
-Limit-breach pushes need an Apple Push (APNs) auth key on the Pierre Lambda:
+APNs env vars are required on two Lambdas:
+
+- **Pluggy** (`spendings-categorizer-pluggy`) sends category limit-breach alerts after a Pluggy import.
+- **Pierre** (`spendings-categorizer-pierre`) sends payment-reminder pushes. Its 5-minute schedule still runs for reminders only. `POST /pierre/sync` returns 410.
 
 1. In [Apple Developer → Keys](https://developer.apple.com/account/resources/authkeys/list), create a key with **Apple Push Notifications service (APNs)** enabled.
 2. Download the `.p8` once, then set GitHub secrets (or local env vars for `cdk deploy`):
@@ -82,7 +85,7 @@ Limit-breach pushes need an Apple Push (APNs) auth key on the Pierre Lambda:
    - `APNS_BUNDLE_ID` — `com.lucasdelevy.aletheia`
    - `APNS_KEY_P8` — the `.p8` PEM, or base64 of the file
    - `APNS_PRODUCTION` — `false` for local Xcode/devicectl installs (sandbox); `true` for TestFlight/App Store
-3. Redeploy infra so Pierre picks up the env vars.
+3. Redeploy infra so Pluggy and Pierre pick up the env vars.
 4. On first launch after sign-in, allow notifications when iOS prompts.
 
 ### Troubleshooting
@@ -102,12 +105,15 @@ Limit-breach pushes need an Apple Push (APNs) auth key on the Pierre Lambda:
 ios/
 ├── App.tsx              # Entry + providers
 ├── src/
-│   ├── auth/            # API client, AuthContext, Google Sign-In
-│   ├── components/      # Dashboard UI
-│   ├── hooks/           # Data hooks
+│   ├── auth/            # API client, AuthContext, Google / Apple / demo email
+│   ├── components/      # Dashboard UI, reconnect banner
+│   ├── hooks/           # Data hooks (accounts, Pluggy connections, reminders)
 │   ├── i18n/            # EN / PT-BR
 │   ├── navigation/      # Drawer navigator
-│   ├── screens/         # All app screens
+│   ├── notifications/   # APNs device-token registration
+│   ├── screens/         # Dashboard, Accounts (rename/delete), Categories, Reminders, Family, About
 │   └── theme/           # Dark / light mode
 └── app.json             # Expo config (icon, splash, bundle ID)
 ```
+
+Accounts lists Pluggy and other accounts, with rename and delete. Connect is not mounted on Accounts. Dashboard pull-to-refresh still posts `/pluggy/sync`.

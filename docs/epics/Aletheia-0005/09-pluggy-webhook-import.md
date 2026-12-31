@@ -13,7 +13,11 @@ Add a Pluggy webhook so a stored Item can be imported when Pluggy reports an upd
 - Ignore a payload whose `clientId` is not this application.
 - On item and transaction events, look up the stored connection by `itemId` and import that owner. `item/deleted` removes the local connection and leaves statements.
 - Connect Token includes `webhookUrl` only when `PLUGGY_WEBHOOK_URL` is a public HTTPS URL.
-- The 5-minute poll stays as a fallback. Do not register the URL in the Pluggy Dashboard, and do not deploy.
+- The 5-minute poll was kept as a fallback. Later CDK set that Pluggy rule to `enabled: false`.
+
+## Current source
+
+`POST /pluggy/webhook` is in the handler and in `infra/lib/stack.ts`. Connect Token sends `webhookUrl` only when `PLUGGY_WEBHOOK_URL` is a public HTTPS URL. Signature check runs only when a webhook secret is set. The Pluggy EventBridge rule is disabled.
 
 ## Acceptance criteria
 

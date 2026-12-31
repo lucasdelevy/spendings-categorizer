@@ -1,5 +1,17 @@
 # App History — Spendings Categorizer (Aletheia)
 
+## Current system
+
+The phases below are a log of what landed at the time. Live behavior today:
+
+- Nine Lambdas: auth, statements, categories, families, accounts, devices, reminders, pierre, pluggy.
+- Open Finance import runs on the Pluggy Lambda (`POST /pluggy/sync` and `POST /pluggy/webhook`). Limit alerts run after a Pluggy import.
+- `POST /pierre/sync` returns 410. Pierre no longer fetches transactions.
+- The Pluggy EventBridge rule exists in CDK with `enabled: false`.
+- The Pierre EventBridge rule still runs every 5 minutes and only evaluates payment reminders.
+- Web and iOS Accounts list, rename, and delete accounts. Connect, Sync now, and Disconnect are not mounted. The reconnect banner lists connection names and does not open the Connect widget.
+- iOS dashboard pull-to-refresh still posts `/pluggy/sync`. Web has no Sync button.
+
 ## Phase 1: Python Scripts (stateless, CLI)
 
 The project started as two standalone Python scripts for personal use:
@@ -31,7 +43,7 @@ Key decisions:
 - Deployed to GitHub Pages via GitHub Actions (build on push to main).
 - GitHub repo: `lucasdelevy/spendings-categorizer`
 
-## Phase 3: Stateful App with Auth + DynamoDB (current)
+## Phase 3: Stateful App with Auth + DynamoDB
 
 Added a backend to persist categorized statements across sessions and support multi-user access.
 
@@ -44,8 +56,8 @@ Architecture:
 - Google Sign-In for authentication; JWT sessions (7-day TTL).
 
 Key decisions:
-- Used googleId directly as userId (no mapping table) for simplicity.
-- Statement natural key is `YYYYMM#type` — one statement per month per type, upsert-friendly.
+- Used googleId directly as userId (no mapping table) for simplicity. Later Apple and Google identities that share an email became one user; `userId` is the first OAuth `sub`.
+- Statement natural key was `YYYYMM#type` at this phase. Live keys are `STMT#<YYYYMM>#<type>#<timestamp>`; month reads merge every active record.
 - No GSI needed; JWT carries both userId and sessionId for direct lookups.
 - CDK for infrastructure-as-code, deployed to AWS account 905418115093 (us-east-1).
 - CORS restricted to GitHub Pages origin + localhost for dev.
@@ -59,14 +71,14 @@ Also added:
 - Month auto-detection from uploaded CSV dates.
 - `SaveConfirmBar` component for month confirmation before saving.
 
-## Phase 4: Family Sharing (current)
+## Phase 4: Family Sharing
 
 Introduced a Family abstraction so multiple users can share and view combined spendings.
 
 Key changes:
 - New DDB record types: `FAMILY#<familyId>/META`, `FAMILY#<familyId>/MEMBER#<userId>`, `EMAILFAM#<email>/LINK`.
 - Family lifecycle: create → add members by email → auto-link on Google login.
-- Statements scope: users in a family store uploads under `FAMILY#<familyId>` instead of `USER#<userId>`. Each user's upload is separate (`STMT#<YYYYMM>#<userId>`), merged at read time.
+- Statements scope: users in a family store uploads under `FAMILY#<familyId>` instead of `USER#<userId>`. At this phase each user's upload was separate (`STMT#<YYYYMM>#<userId>`), merged at read time. Live keys are `STMT#<YYYYMM>#<type>#<timestamp>` in both modes.
 - Solo mode preserved: users without a family continue to work as before (backward compatible).
 - Each transaction carries `uploadedBy: { userId, name, picture }` for avatar attribution in the UI.
 - New "Família" management page for creating families and adding/removing members.
@@ -168,6 +180,8 @@ Key changes:
 - Owner guard on the manual sync endpoint: only the user whose Google `sub` matches `PIERRE_USER_ID` env var can trigger manual syncs. EventBridge path is internal-only.
 - Each sync covers current month + previous month to catch late-posting transactions near month boundaries, with a 1-day startDate buffer to work around Pierre's date filtering behavior.
 
+Later: Pluggy replaced Pierre as the Open Finance importer. `POST /pierre/sync` returns 410. The Pierre schedule still evaluates payment reminders.
+
 ## Phase 12: Category Spending Limits
 
 Added per-category spending limits with visual progress tracking and breach notifications on the dashboard.
@@ -199,6 +213,8 @@ Key changes:
 - The list endpoint (`GET /statements`) now exposes `accountId` (single value when all txs share one) and `mixedAccounts` so the Manage Months UI can show the current assignment and warn before overwriting heterogeneous data.
 - Full EN + PT-BR translations for the new page, sidebar entry, save bar copy, and error strings.
 
+Later: Accounts no longer asks for a Pierre key. Pluggy import matches or creates local accounts. Accounts offers rename and delete.
+
 ## Phase 13: Flat Transactions View & Date-Sort Fix
 
 Added a new top-level view of all transactions for the month, sorted by date, alongside the existing per-category accordion. Also fixed transaction ordering in the per-category view, where older transactions were appearing above newer ones.
@@ -222,9 +238,11 @@ Key changes:
 - `GET /accounts` exposes `apiKeyExpired` (never the key itself).
 - Dashboard and Accounts pages show a reconnect banner with a button that opens https://pierre.finance/api-key. On iOS, expired accounts also get an in-place paste field so the new `sk-…` key can be saved without leaving the app.
 
+Later: Pierre fetch is off. The reconnect banner lists Pluggy connections that need reconnect and does not open Connect.
+
 ## Phase 16: Limit Breach Push Notifications
 
-Pierre's 5-minute sync now also evaluates category spending against each category's limit and can send an iOS push when spend crosses a user-defined percent (default 80%).
+At this phase, Pierre's 5-minute sync also evaluated category spending against each category's limit and could send an iOS push when spend crossed a user-defined percent (default 80%).
 
 Key changes:
 - `CATCONFIG` gains optional `limitAlertPercent` (1–100, default 80), editable on web and iOS Categories. `GET/PUT /categories` round-trips the field.
@@ -232,6 +250,8 @@ Key changes:
 - After each Pierre sync (scheduled or manual), the worker totals the current and next billing months (America/Sao_Paulo), compares spend to the monthly-equivalent limit, and sends an APNs alert for newly crossed thresholds. Dedup records `LIMITALERT#<YYYYMM>#<category>` ensure one push per category per month until spend drops back below the line and crosses again.
 - Sending uses APNs HTTP/2 from the Pierre Lambda (`APNS_KEY_ID`, `APNS_KEY_P8`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_PRODUCTION`). Local/dev device installs use the sandbox environment.
 - iOS requests notification permission after sign-in via `expo-notifications` and registers the native device token.
+
+Later: limit alerts run after a Pluggy import on the Pluggy Lambda, which holds the APNs env vars for those pushes. Pierre still holds APNs env for reminder pushes.
 
 ## Phase 17: Unmatched Transactions Stay Sem Categoria
 
@@ -257,7 +277,7 @@ Key changes:
 Family sharing had a single owner who could invite or remove people, while every member could already edit shared categories and hide transactions. Admins close that gap: they get the same powers as the owner except deleting the family itself.
 
 Key changes:
-- Member role is now `owner | admin | member`. Owners and admins (managers) can invite/remove members, rename the family, promote an active member to admin, edit categories, hide/recategorize, manage accounts, delete statements, and trigger Pierre sync. Regular members can view shared data and upload their own statements.
+- Member role is now `owner | admin | member`. Owners and admins (managers) can invite/remove members, rename the family, promote an active member to admin, edit categories, hide/recategorize, manage accounts, delete statements, and trigger Open Finance sync. At this phase that sync was Pierre. Live `POST /pierre/sync` returns 410; Pluggy sync is the import path. Regular members can view shared data and upload their own statements.
 - `PUT /families/members/{email}` with `{ role: "admin" }` promotes a member. iOS: swipe right on a member card (same gesture as tagging a transaction). Web: **Make admin**. Pending invites cannot be promoted.
 - `DELETE /families` is owner-only and wipes the family partition after clearing each member's `familyId`.
 - `GET /auth/me` now includes `familyRole` so clients hide mutation controls instead of showing 403s.
@@ -292,16 +312,17 @@ Key changes:
 
 ## Phase 23: Pluggy Connect and Sync
 
-Bank connections go through Pluggy. The Pluggy client id and secret stay on the server. Web and iOS ask the backend for a short-lived Connect Token, open the Pluggy widget, and send the resulting Item id back so Aletheia can store the connection and import transactions into the existing statements.
+Bank connections go through Pluggy. The Pluggy client id and secret stay on the server. At this phase, web and iOS asked the backend for a short-lived Connect Token, opened the Pluggy widget, and sent the resulting Item id back so Aletheia could store the connection and import transactions into the existing statements.
 
 Key changes:
 - New `spendings-categorizer-pluggy` Lambda with `PLUGGY_CLIENT_ID` and `PLUGGY_CLIENT_SECRET`. Routes: `POST /pluggy/connect-token`, `GET`/`POST /pluggy/items`, `DELETE /pluggy/items/{id}`, `POST /pluggy/sync`.
 - Connections are stored as `PLUGGY#<itemId>` under the family or solo user. The public projection never includes the client secret or the Pluggy API key.
 - Manual and scheduled sync match or create local accounts, keep card closing-day billing months, and write `Pluggy Sync (...)` statements with the same category, ignore, rename, and dedup rules. Origin stays `openfinance`.
-- A 5-minute schedule imports transactions Pluggy has already collected and then runs category limit alerts. Payment reminders stay on the Pierre schedule.
-- `POST /pluggy/webhook` imports a stored Item when Pluggy reports an update, so new transactions do not have to wait for the poll. The poll remains as a fallback. Registering the public URL waits on deploy.
-- In source, Pierre no longer fetches transactions. `POST /pierre/sync` returns 410, the Pierre schedule only evaluates payment reminders, and web and iOS no longer ask for a Pierre key. Historical `Pierre Sync` statements stay visible.
-- Production Pierre is unchanged until Lucas deploys. The live Pierre Lambda and its schedule were not touched.
+- A 5-minute Pluggy schedule was added to import transactions Pluggy has already collected and then run category limit alerts. Payment reminders stay on the Pierre schedule. Live CDK later set that Pluggy rule to `enabled: false`.
+- `POST /pluggy/webhook` imports a stored Item when Pluggy reports an update.
+- Pierre no longer fetches transactions. `POST /pierre/sync` returns 410, the Pierre schedule only evaluates payment reminders, and web and iOS no longer ask for a Pierre key. Historical `Pierre Sync` statements stay visible.
+
+Later: Phase 24 removed the Connect, Sync now, and Disconnect actions from Accounts.
 
 ## Phase 24: Rename and Delete Accounts
 
@@ -312,5 +333,7 @@ Key changes:
 - Rename uses the existing `PUT /accounts/{id}` name field. Sync matches by Pluggy account id and does not overwrite a saved name.
 - `DELETE /accounts/{id}` stores the Pluggy account id as `PLUGGYSKIP#<id>` before removing the local row. The next sync skips that Pluggy account, so it does not come back with the Pluggy name.
 - Production skip-on-delete needs the accounts and Pluggy Lambdas deployed with this change.
+
+Current Accounts UI: web and iOS list Pluggy vs other accounts, rename, delete, and (on web) create a manual account. `PluggyConnectionsPanel` and `PluggyConnectModal` remain in the tree and are not imported by any page or screen. The reconnect banner lists names and does not open Connect (`onManageAccounts` is not passed). iOS Accounts pull-to-refresh reloads accounts and connections. iOS Dashboard pull-to-refresh still posts `/pluggy/sync`.
 
 
