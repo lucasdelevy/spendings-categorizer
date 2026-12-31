@@ -1,15 +1,29 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PluggyConnect } from "react-pluggy-connect";
+import type { Account } from "@aletheia/shared";
 import { useTheme } from "../theme/ThemeContext";
 import { usePluggyConnections } from "../hooks/usePluggyConnections";
 
 interface Props {
   canManage: boolean;
+  accounts?: Account[];
   onSynced?: () => void;
 }
 
-export default function PluggyConnectionsPanel({ canManage, onSynced }: Props) {
+function connectionTitle(
+  connection: { itemId: string; connectorName?: string },
+  accounts: Account[],
+): string {
+  const linked = accounts
+    .filter((account) => account.pluggyItemId === connection.itemId)
+    .map((account) => account.name)
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
+  if (linked.length > 0) return linked.join(" · ");
+  return connection.connectorName || connection.itemId;
+}
+
+export default function PluggyConnectionsPanel({ canManage, accounts = [], onSynced }: Props) {
   const { t, i18n } = useTranslation();
   const { resolved } = useTheme();
   const { connections, refresh, createToken, register, remove, sync } = usePluggyConnections(true);
@@ -124,18 +138,22 @@ export default function PluggyConnectionsPanel({ canManage, onSynced }: Props) {
       ) : (
         <ul className="space-y-2">
           {connections.map((connection) => {
-            const name = connection.connectorName || connection.itemId;
+            const name = connectionTitle(connection, accounts);
+            const connector = connection.connectorName;
             return (
               <li
                 key={connection.itemId}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 px-3 py-2 dark:border-gray-700"
+                className="flex flex-col gap-2 rounded-lg border border-gray-100 px-3 py-2 sm:flex-row sm:items-center sm:justify-between dark:border-gray-700"
               >
-                <div>
-                  <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{name}</div>
+                <div className="min-w-0">
+                  <div className="break-words text-sm font-medium text-gray-900 dark:text-gray-100">{name}</div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">
-                    {connection.needsReconnect
-                      ? t("accounts.pluggyNeedsReconnect")
-                      : connection.status}
+                    {[connector && connector !== name ? connector : null,
+                      connection.needsReconnect
+                        ? t("accounts.pluggyNeedsReconnect")
+                        : connection.status]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </div>
                 </div>
                 {canManage && (

@@ -203,7 +203,7 @@ const ptBR = {
     title: "Contas e Cartões",
     back: "← Voltar",
     intro:
-      "Gerencie suas contas bancárias e cartões de crédito. Opcionalmente armazene uma chave de API de Open Finance por conta para manter as transações sincronizadas automaticamente. Para cartões, defina o dia de fechamento para que o painel agrupe as transações pela fatura correta do mês.",
+      "Contas bancárias e cartões usados pelo Aletheia. Cada conta mostra se veio da Pluggy. Para cartões, defina o dia de fechamento para que o painel agrupe as transações pela fatura correta do mês.",
     loading: "Carregando contas…",
     empty:
       "Nenhuma conta cadastrada — adicione uma conta bancária ou cartão para começar.",
@@ -246,6 +246,10 @@ const ptBR = {
     pluggyConnectFailed: "Não foi possível conectar o banco.",
     pluggySyncFailed: "Não foi possível sincronizar as transações da Pluggy.",
     pluggyDisconnectFailed: "Não foi possível desconectar o banco.",
+    fromPluggy: "Pluggy",
+    notFromPluggy: "Manual",
+    pluggyAccounts: "Da Pluggy",
+    otherAccounts: "Outras contas",
     pluggyReconnectBanner: "Conexão bancária precisa de atenção",
     pluggyReconnectBody: "Reconecte {{names}} em Contas para retomar a sincronização.",
     getNewPierreKey: "Gerar nova chave Pierre",
