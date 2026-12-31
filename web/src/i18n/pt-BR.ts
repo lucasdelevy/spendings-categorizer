@@ -7,6 +7,7 @@ const ptBR = {
     family: "Família",
     manageMonths: "Gerenciar Meses",
     about: "Sobre Aletheia",
+    apiAccess: "Acesso à API",
     dashboard: "Painel",
     logout: "Sair",
     uploadStatements: "Enviar meus extratos",
@@ -360,9 +361,13 @@ const ptBR = {
       "Na mitologia grega, Aletheia (ἀλήθεια) é o espírito da verdade e da revelação — literalmente \"des-ocultamento.\" A palavra vem de a-lethe: a negação de Lete, o rio do esquecimento no submundo. Alcançar Aletheia é lembrar o que foi esquecido, revelar o que estava oculto.",
     nameQuote:
       "Este app revela os padrões de gastos ocultos em extratos bancários e faturas de cartão — verdades que, sem exame, deslizam para as águas do Lete.",
+    apiDocs: "Referência pública da API",
     featureLogTitle: "Histórico de Funcionalidades",
     phase: "Fase {{number}}",
     features: {
+      phase25Title: "Tokens de acesso pessoal",
+      phase25Desc:
+        "Quem está logado pode criar um token de API com nome para o Muse ou outro agente. O padrão é só leitura, com opção de atualizar categorias. O segredo aparece uma vez e pode ser revogado sem sair da conta. Ignorar transações, alterar contas, administrar a família, conectar/sincronizar Pluggy e importar extratos continuam bloqueados.",
       phase1Title: "Scripts Python",
       phase1Desc:
         "Scripts CLI para categorizar CSVs do Nubank (banco e cartão) com matching por keyword, listas de ignorar e renomeação de beneficiários.",
@@ -464,6 +469,35 @@ const ptBR = {
     date: "Data",
     custom: "Personalizado",
     member: "Membro",
+  },
+
+  apiAccess: {
+    title: "Acesso à API",
+    back: "← Voltar",
+    intro:
+      "Crie um token de acesso pessoal para o Muse ou outro agente. O escopo padrão é leitura. Você também pode permitir atualizar categorias. Cole o token só no pedido seguro de credencial, nunca no chat.",
+    docsLink: "Referência da API",
+    openApiLink: "OpenAPI JSON",
+    createTitle: "Criar um token",
+    nameLabel: "Nome",
+    categorizeLabel: "Permitir atualizar categorias",
+    categorizeHelp:
+      "Adiciona o escopo categorize: substituir a config, recategorizar, renomear, ocultar e aplicar. Ignorar continua bloqueado porque remove as transações correspondentes.",
+    create: "Criar token",
+    listTitle: "Seus tokens",
+    loading: "Carregando tokens…",
+    empty: "Nenhum token ainda.",
+    hint: "Termina em {{hint}}",
+    created: "Criado em {{date}}",
+    lastUsed: "Último uso {{date}}",
+    revoke: "Revogar",
+    revokeConfirm: "Revogar este token? Agentes que o usam perdem o acesso na hora.",
+    secretOnce: "Copie este token agora. O Aletheia não mostra de novo.",
+    copy: "Copiar token",
+    copied: "Copiado",
+    loadFailed: "Não foi possível carregar os tokens",
+    createFailed: "Não foi possível criar o token",
+    revokeFailed: "Não foi possível revogar o token",
   },
 } as const;
 

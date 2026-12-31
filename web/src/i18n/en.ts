@@ -7,6 +7,7 @@ const en = {
     family: "Family",
     manageMonths: "Manage Months",
     about: "About Aletheia",
+    apiAccess: "API access",
     dashboard: "Dashboard",
     logout: "Sign Out",
     uploadStatements: "Upload my statements",
@@ -357,9 +358,13 @@ const en = {
       "In Greek mythology, Aletheia (ἀλήθεια) is the spirit of truth and disclosure — literally \"un-concealment.\" The word comes from a-lethe: the negation of Lethe, the river of forgetfulness in the underworld. To reach Aletheia is to remember what was forgotten, to reveal what was hidden.",
     nameQuote:
       "This app reveals the spending patterns concealed in bank statements and credit card bills — truths that, left unexamined, slip into the waters of Lethe.",
+    apiDocs: "Public API reference",
     featureLogTitle: "Feature Log",
     phase: "Phase {{number}}",
     features: {
+      phase25Title: "Personal Access Tokens",
+      phase25Desc:
+        "Signed-in users can create a named API token for Muse or another agent. Tokens default to read-only, can optionally allow category updates, are shown once, and can be revoked without signing out. Ignore, account changes, family admin, Pluggy connect/sync, and statement import stay blocked.",
       phase1Title: "Python Scripts",
       phase1Desc:
         "CLI scripts for categorizing Nubank bank and credit card CSVs with keyword matching, ignore lists, and payee renaming.",
@@ -461,6 +466,35 @@ const en = {
     date: "Date",
     custom: "Custom",
     member: "Member",
+  },
+
+  apiAccess: {
+    title: "API access",
+    back: "← Back",
+    intro:
+      "Create a personal access token for Muse or another agent. The default scope is read. You can also allow category updates. Paste the token only into a secure credential prompt, never into chat.",
+    docsLink: "Human API reference",
+    openApiLink: "OpenAPI JSON",
+    createTitle: "Create a token",
+    nameLabel: "Name",
+    categorizeLabel: "Allow category updates",
+    categorizeHelp:
+      "Adds the categorize scope: replace category config, recategorize, rename, hide, and apply. Ignore stays blocked because it removes matching transactions.",
+    create: "Create token",
+    listTitle: "Your tokens",
+    loading: "Loading tokens…",
+    empty: "No tokens yet.",
+    hint: "Ends in {{hint}}",
+    created: "Created {{date}}",
+    lastUsed: "Last used {{date}}",
+    revoke: "Revoke",
+    revokeConfirm: "Revoke this token? Agents using it will lose access immediately.",
+    secretOnce: "Copy this token now. Aletheia will not show it again.",
+    copy: "Copy token",
+    copied: "Copied",
+    loadFailed: "Could not load tokens",
+    createFailed: "Could not create token",
+    revokeFailed: "Could not revoke token",
   },
 } as const;
 

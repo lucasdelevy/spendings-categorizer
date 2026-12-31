@@ -5,6 +5,7 @@ import {
 import { docClient, TABLE_NAME } from "./dynamoClient.js";
 import type { FamilyMemberRecord, StatementRecord } from "../types.js";
 import { getUser } from "./userService.js";
+import { deletePatsForUser } from "./patService.js";
 import {
   listMembers,
   promoteToOwner,
@@ -133,6 +134,7 @@ export async function deleteAccount(userId: string): Promise<void> {
     ? [{ PK: `EMAILUSER#${email}`, SK: "LINK" }]
     : [];
 
+  await deletePatsForUser(userId);
   await deletePartition(`USER#${userId}`);
   if (extraKeys.length > 0) await deleteKeys(extraKeys);
 }

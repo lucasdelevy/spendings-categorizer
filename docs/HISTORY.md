@@ -336,4 +336,15 @@ Key changes:
 
 Current Accounts UI: web and iOS list Pluggy vs other accounts, rename, delete, and (on web) create a manual account. `PluggyConnectionsPanel` and `PluggyConnectModal` remain in the tree and are not imported by any page or screen. The reconnect banner lists names and does not open Connect (`onManageAccounts` is not passed). iOS Accounts pull-to-refresh reloads accounts and connections. iOS Dashboard pull-to-refresh still posts `/pluggy/sync`.
 
+## Phase 25: Personal Access Tokens
+
+Signed-in users can mint a named API token for Muse or another agent. Tokens default to read-only, can optionally receive a `categorize` scope, are hashed at rest, shown once, and revoked without signing out of the apps.
+
+Key changes:
+- Public OpenAPI and a short human reference ship as static GitHub Pages files (`openapi.json` and `/api/`). They describe session JWT auth, PAT bearer auth, the read allowlist, the categorize write scope, 401/403, family vs solo scoping, and URL-encoding of `#` in statement ids.
+- `GET`/`POST /auth/tokens` and `DELETE /auth/tokens/{id}` require a session JWT. The secret uses the `aletheia_pat_` prefix. DynamoDB stores a SHA-256 hash, a last-four hint, `userId`, scopes, and optional expiry.
+- Shared request auth accepts the existing session JWT or a PAT. Read tokens may call the documented GET allowlist. `categorize` also allows `PUT /categories`, recategorize, rename, hide, and apply. `POST /categories/ignore` stays blocked because it removes matching transactions. Account changes, family admin, Pluggy connect/sync, statement import or delete, and account deletion stay session-only.
+- For PAT callers, `GET /categories` does not seed or migrate config and ignores push-token headers.
+- Production needs a CDK deploy for the new token routes and a handler update on every user-data Lambda.
+
 

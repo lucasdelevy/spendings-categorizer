@@ -257,6 +257,16 @@ export class SpendingsCategorizerStack extends cdk.Stack {
       integration: authIntegration,
     });
     httpApi.addRoutes({
+      path: "/auth/tokens",
+      methods: [apigatewayv2.HttpMethod.GET, apigatewayv2.HttpMethod.POST],
+      integration: authIntegration,
+    });
+    httpApi.addRoutes({
+      path: "/auth/tokens/{id}",
+      methods: [apigatewayv2.HttpMethod.DELETE],
+      integration: authIntegration,
+    });
+    httpApi.addRoutes({
       path: "/statements",
       methods: [apigatewayv2.HttpMethod.GET, apigatewayv2.HttpMethod.POST],
       integration: statementsIntegration,

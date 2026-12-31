@@ -15,6 +15,7 @@ import CategoriesPage from "./pages/CategoriesPage";
 import AccountsPage from "./pages/AccountsPage";
 import RemindersPage from "./pages/RemindersPage";
 import AboutPage from "./pages/AboutPage";
+import ApiAccessPage from "./pages/ApiAccessPage";
 import { useAccounts } from "./hooks/useAccounts";
 import { usePluggyConnections } from "./hooks/usePluggyConnections";
 import MonthSelector from "./components/MonthSelector";
@@ -126,6 +127,7 @@ export default function App() {
   const [showAccounts, setShowAccounts] = useState(false);
   const [showReminders, setShowReminders] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showApiAccess, setShowApiAccess] = useState(false);
   const [showUploadOverlay, setShowUploadOverlay] = useState(false);
   const [sideMenuOpen, setSideMenuOpen] = useState(false);
   const [chartTab, setChartTab] = useState<"category" | "daily">("category");
@@ -414,7 +416,9 @@ export default function App() {
             ? "manage"
             : showAbout
               ? "about"
-              : "dashboard";
+              : showApiAccess
+                ? "apiAccess"
+                : "dashboard";
 
   const showUploader = activePage === "dashboard" && ((!monthHasData && dataSource !== "local") || showUploadOverlay);
   const showConfirmBar = activePage === "dashboard" && dataSource === "local" && result !== null;
@@ -438,13 +442,14 @@ export default function App() {
       <SideMenu
         open={sideMenuOpen}
         onClose={() => setSideMenuOpen(false)}
-        onDashboard={() => { setShowCategories(false); setShowAccounts(false); setShowReminders(false); setShowFamily(false); setShowManage(false); setShowAbout(false); }}
-        onCategories={() => { setShowAccounts(false); setShowReminders(false); setShowFamily(false); setShowManage(false); setShowAbout(false); setShowCategories(true); }}
-        onAccounts={() => { setShowCategories(false); setShowReminders(false); setShowFamily(false); setShowManage(false); setShowAbout(false); setShowAccounts(true); }}
-        onReminders={() => { setShowCategories(false); setShowAccounts(false); setShowFamily(false); setShowManage(false); setShowAbout(false); setShowReminders(true); }}
-        onFamily={() => { setShowCategories(false); setShowAccounts(false); setShowReminders(false); setShowManage(false); setShowAbout(false); setShowFamily(true); }}
-        onManage={() => { setShowCategories(false); setShowAccounts(false); setShowReminders(false); setShowFamily(false); setShowAbout(false); setShowManage(true); }}
-        onAbout={() => { setShowCategories(false); setShowAccounts(false); setShowReminders(false); setShowFamily(false); setShowManage(false); setShowAbout(true); }}
+        onDashboard={() => { setShowCategories(false); setShowAccounts(false); setShowReminders(false); setShowFamily(false); setShowManage(false); setShowAbout(false); setShowApiAccess(false); }}
+        onCategories={() => { setShowAccounts(false); setShowReminders(false); setShowFamily(false); setShowManage(false); setShowAbout(false); setShowApiAccess(false); setShowCategories(true); }}
+        onAccounts={() => { setShowCategories(false); setShowReminders(false); setShowFamily(false); setShowManage(false); setShowAbout(false); setShowApiAccess(false); setShowAccounts(true); }}
+        onReminders={() => { setShowCategories(false); setShowAccounts(false); setShowFamily(false); setShowManage(false); setShowAbout(false); setShowApiAccess(false); setShowReminders(true); }}
+        onFamily={() => { setShowCategories(false); setShowAccounts(false); setShowReminders(false); setShowManage(false); setShowAbout(false); setShowApiAccess(false); setShowFamily(true); }}
+        onManage={() => { setShowCategories(false); setShowAccounts(false); setShowReminders(false); setShowFamily(false); setShowAbout(false); setShowApiAccess(false); setShowManage(true); }}
+        onApiAccess={() => { setShowCategories(false); setShowAccounts(false); setShowReminders(false); setShowFamily(false); setShowManage(false); setShowAbout(false); setShowApiAccess(true); }}
+        onAbout={() => { setShowCategories(false); setShowAccounts(false); setShowReminders(false); setShowFamily(false); setShowManage(false); setShowApiAccess(false); setShowAbout(true); }}
         user={user}
         onLogout={logout}
         onDeleteAccount={deleteAccount}
@@ -509,6 +514,10 @@ export default function App() {
 
       {activePage === "about" && (
         <AboutPage onBack={() => setShowAbout(false)} />
+      )}
+
+      {activePage === "apiAccess" && (
+        <ApiAccessPage onBack={() => setShowApiAccess(false)} />
       )}
 
       {activePage === "dashboard" && (

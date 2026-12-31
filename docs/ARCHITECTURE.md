@@ -11,76 +11,94 @@
 │  - Client-side CSV parsing + categorization                      │
 │  - Google Sign-In (ID token) + demo email login                 │
 │  - JWT stored in localStorage                                   │
+│  - Public OpenAPI + API reference (no login)                    │
 ├──────────────────────────────────────────────────────────────────┤
 │  iOS App (Expo React Native) — see ios/                         │
 │  - Same API; JWT in expo-secure-store                           │
 │  - Sign in with Apple, Google, or demo email; native fetch      │
 └────────────────────┬─────────────────────────────────────────────┘
-                     │ HTTPS (Bearer JWT)
+                     │ HTTPS (Bearer JWT or PAT)
                      ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  API Gateway HTTP API (us-east-1)                                │
+│  API Gateway HTTP API                                            │
 │  https://9kb7anm4rl.execute-api.us-east-1.amazonaws.com         │
 │                                                                  │
-│  CORS: lucasdelevy.github.io, localhost:5173                    │
-└───────┬───────────────────────┬──────────────────┬───────────────┘
-        │                       │                  │
-        ▼                       ▼                  ▼
-┌────────────────┐  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐
-│  Auth Lambda    │  │ Statements Lambda │  │ Families Lambda   │  │ Categories Lambda │
-│  /auth/google   │  │ /statements       │  │ /families         │  │ /categories       │
-│  /auth/apple    │  │ /statements/{id}  │  │ /families/mine    │  │ /categories/      │
-│  /auth/email    │  │                   │  │ /families/members │  │   recategorize    │
-│  /auth/me       │  │                   │  │                   │  │                   │
-│  /auth/logout   │  │                   │  │                   │  │                   │
-└───────┬────────┘  └────────┬─────────┘  └────────┬─────────┘  └────────┬─────────┘
-        │                     │                      │                     │
-        ▼                     ▼                      ▼                     ▼
+│  API Gateway CORS: lucasdelevy.github.io, localhost:5173        │
+│  Lambda CORS also allows localhost:8081 (Expo web preview)      │
+│  Native iOS sends no Origin                                     │
+└───────┬──────────┬──────────┬──────────┬──────────┬─────────────┘
+        │          │          │          │          │
+        ▼          ▼          ▼          ▼          ▼
+   Auth        Statements  Categories  Families   Accounts
+   Devices     Reminders   Pierre      Pluggy
+        │          │          │          │          │
+        └──────────┴──────────┴──────────┴──────────┘
+                     │
+                     ▼
 ┌──────────────────────────────────────────────────────────────────┐
 │  DynamoDB Table: spendings-categorizer                           │
 │  Billing: PAY_PER_REQUEST                                        │
-│  TTL: expiresAt (session auto-cleanup)                          │
+│  TTL: expiresAt (session auto-cleanup; optional PAT expiry)     │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
+Nine Lambdas, all Node.js 20:
+
+| Function | Routes |
+| --- | --- |
+| `spendings-categorizer-auth` | `/auth/google`, `/auth/apple`, `/auth/email`, `/auth/me`, `/auth/logout`, `/auth/tokens`, `/auth/tokens/{id}` |
+| `spendings-categorizer-statements` | `/statements`, `/statements/{id}`, `/statements/{id}/assign-account` |
+| `spendings-categorizer-categories` | `/categories`, `/categories/recategorize`, `/rename`, `/ignore`, `/hide`, `/apply` |
+| `spendings-categorizer-families` | `/families`, `/families/mine`, `/families/members`, `/families/members/{email}` |
+| `spendings-categorizer-accounts` | `/accounts`, `/accounts/{id}` |
+| `spendings-categorizer-devices` | `/devices`, `/devices/{token}` |
+| `spendings-categorizer-reminders` | `/reminders`, `/reminders/{id}`, `/reminders/{id}/paid`, `/reminders/settings` |
+| `spendings-categorizer-pierre` | `POST /pierre/sync` (always 410) + EventBridge every 5 minutes for payment reminders |
+| `spendings-categorizer-pluggy` | `/pluggy/connect-token`, `/pluggy/items`, `/pluggy/items/{id}`, `/pluggy/sync`, `/pluggy/webhook`. CDK also defines a 5-minute EventBridge rule with `enabled: false` |
+
 ## DynamoDB Single-Table Schema
 
-| Record        | PK                    | SK                        | Key Attributes                                          |
-|---------------|-----------------------|---------------------------|---------------------------------------------------------|
-| User          | `USER#<googleId>`     | `PROFILE`                 | email, name, picture, googleId, familyId?, reminderNotifyTime?, createdAt    |
-| Session       | `USER#<googleId>`     | `SESS#<sessionId>`        | expiresAt (TTL, epoch seconds), createdAt               |
-| Statement (solo) | `USER#<googleId>`  | `STMT#<YYYYMM>#<type>`   | fileName, uploadedAt, status, summary, transactions     |
-| Statement (family) | `FAMILY#<familyId>` | `STMT#<YYYYMM>#<userId>` | fileName, uploadedAt, status, summary, transactions     |
-| Family meta   | `FAMILY#<familyId>`   | `META`                    | name, createdBy, createdAt                              |
-| Family member | `FAMILY#<familyId>`   | `MEMBER#<userId>`         | email, name, picture, role, status, joinedAt            |
+| Record | PK | SK | Key Attributes |
+| --- | --- | --- | --- |
+| User | `USER#<userId>` | `PROFILE` | email, name, picture, googleId?, appleId?, familyId?, reminderNotifyTime?, createdAt |
+| Session | `USER#<userId>` | `SESS#<sessionId>` | expiresAt (TTL, epoch seconds), createdAt |
+| Personal access token | `USER#<userId>` | `PAT#<tokenId>` | tokenId, userId, name, tokenHash, tokenHint, scopes, createdAt, lastUsedAt?, expiresAt? |
+| PAT hash lookup | `PATHASH#<sha256>` | `LINK` | userId, tokenId |
+| Statement | `FAMILY#<familyId>` or `USER#<userId>` | `STMT#<YYYYMM>#<type>#<timestamp>` | fileName, uploadedAt, status, summary, transactions. `type` is `bank` \| `card` \| `family` |
+| Family meta | `FAMILY#<familyId>` | `META` | name, createdBy, createdAt |
+| Family member | `FAMILY#<familyId>` | `MEMBER#<userId>` | email, name, picture, role, status, joinedAt |
 | Category config | `FAMILY#<familyId>` or `USER#<userId>` | `CATCONFIG` | categories, ignore, rename, limitAlertPercent?, updatedAt |
-| Account       | `FAMILY#<familyId>` or `USER#<userId>` | `ACCT#<accountId>` | name, type (bank/card), closingDay?, dueDay?, apiKeyEncrypted?, apiKeyHint?, apiKeyStatus?, pluggyAccountId?, pluggyItemId?, createdBy, createdAt, updatedAt |
+| Account | `FAMILY#<familyId>` or `USER#<userId>` | `ACCT#<accountId>` | name, type (bank/card), closingDay?, apiKeyEncrypted?, apiKeyHint?, apiKeyStatus?, pluggyAccountId?, pluggyItemId?, createdBy, createdAt, updatedAt |
+| Pluggy skip | same PK as accounts | `PLUGGYSKIP#<pluggyAccountId>` | pluggyAccountId, pluggyItemId?, deletedAccountId, createdAt |
 | Pluggy connection | `FAMILY#<familyId>` or `USER#<userId>` | `PLUGGY#<itemId>` | itemId, connectorId?, connectorName?, status, executionStatus?, clientUserId?, needsReconnect, createdBy, createdAt, updatedAt |
-| Device        | `USER#<userId>`       | `DEVICE#<token>`          | token, platform (`ios`), locale, updatedAt                  |
-| Limit alert   | `FAMILY#<familyId>` or `USER#<userId>` | `LIMITALERT#<YYYYMM>#<category>` | percent, threshold, notifiedAt |
+| Device | `USER#<userId>` | `DEVICE#<token>` | token, platform (`ios`), locale, updatedAt |
+| Limit alert | `FAMILY#<familyId>` or `USER#<userId>` | `LIMITALERT#<YYYYMM>#<category>` | percent, threshold, notifiedAt |
 | Payment reminder | `FAMILY#<familyId>` or `USER#<userId>` | `REMINDER#<id>` | name, dayOfMonth, startDate?, recurrence? (`once` \| `monthly` \| `yearly`), createdBy, createdAt, updatedAt |
 | Reminder paid | same PK | `REMINDEROCC#<YYYY-MM-DD>#<id>` | date, yearMonth, paid, paidAt, paidByUserId, paidByName (legacy SK: `REMINDEROCC#<YYYYMM>#<id>`) |
 | Reminder push | same PK | `REMINDERPUSH#<YYYY-MM-DD>#<id>#<userId>` | date, yearMonth, notifiedAt (legacy SK: `REMINDERPUSH#<YYYYMM>#<id>#<userId>`) |
-| Demo seed     | `USER#review-aletheia` | `DEMOSEED`               | seededAt (App Review sample months) |
-| Email lookup  | `EMAILFAM#<email>`    | `LINK`                    | familyId                                                |
-| User lookup   | `EMAILUSER#<email>`   | `LINK`                    | userId (links Google and Apple for the same email)      |
+| Demo seed | `USER#review-aletheia` | `DEMOSEED` | seededAt (App Review sample months) |
+| Email lookup | `EMAILFAM#<email>` | `LINK` | familyId |
+| User lookup | `EMAILUSER#<email>` | `LINK` | userId (links Google and Apple for the same email) |
 
 - `userId` is the first OAuth `sub` we see for that person (Google or Apple). A later sign-in with the other provider and the same email reuses that `userId`.
 - `sessionId` = ULID generated at login time.
 - `familyId` = ULID generated when creating a family.
 - Statement `status`: `"active"` or `"overridden"` (soft-delete).
-- Each transaction in a family statement includes `uploadedBy: { userId, name, picture }`.
-- No GSI required. JWT contains `{ userId, sessionId }` for direct lookups.
+- Each saved statement stamps `uploadedBy: { userId, name, picture }` on its transactions.
+- No GSI required. Session JWT contains `{ userId, sessionId }`. PAT lookup uses `PATHASH#<sha256>`.
 - `EMAILFAM#<email>` auto-links pending family invites on login.
 - `EMAILUSER#<email>` merges Google and Apple identities that share an email. Apple Hide My Email will not match a Gmail invite.
 
 ### Dual-mode statement scoping
 
 The statement service checks `user.familyId`:
-- **Has family**: PK = `FAMILY#<familyId>`, SK = `STMT#<YYYYMM>#<userId>` (per-user uploads under family)
-- **No family (solo)**: PK = `USER#<userId>`, SK = `STMT#<YYYYMM>#<type>` (original behavior)
 
-When reading a month in family mode, all `STMT#<YYYYMM>#*` records are fetched and merged into a combined view.
+- **Has family**: PK = `FAMILY#<familyId>`
+- **No family (solo)**: PK = `USER#<userId>`
+
+Both modes write `SK = STMT#<YYYYMM>#<type>#<timestamp>`. Each save appends a new timestamped record. `GET /statements/{id}` takes the first `#` segment of `{id}` as `YYYYMM`, queries `begins_with(SK, STMT#<YYYYMM>#)`, and merges every active record for that month. Family reads therefore combine every member's uploads.
+
+`{id}` often looks like `202612#family`. Clients must URL-encode `#` as `%23`.
 
 ## Authentication Flow
 
@@ -89,45 +107,92 @@ When reading a month in family mode, all `STMT#<YYYYMM>#*` records are fetched a
 3. Auth Lambda verifies the credential, resolves `userId` (existing profile, `EMAILUSER#<email>`, or new `sub`), upserts the user, and creates a session. Email login seeds sample months on first success.
 4. Returns a JWT (HS256, 7-day expiry) containing `{ userId, sessionId }`.
 5. Clients store the JWT (localStorage or SecureStore) and send `Authorization: Bearer <jwt>` on subsequent requests.
-6. Protected endpoints decode JWT, check session exists and is not expired in DDB.
-7. Logout: deletes session from DDB, client clears the token.
-8. Delete account: `DELETE /auth/me` removes the user's data and family membership (or dissolves a sole-owner family), then the client clears the token.
+6. Protected endpoints accept either that session JWT (JWT verify + live session) or a personal access token.
+7. Logout: deletes session from DDB, client clears the token. PATs are independent of logout.
+8. Delete account: `DELETE /auth/me` removes the user's data, PAT records, and family membership (or dissolves a sole-owner family), then the client clears the token.
+
+API Gateway has no authorizer. Shared middleware in `backend/src/middleware/requestAuth.ts` runs in every Lambda that serves user data.
+
+### Personal access tokens
+
+Signed-in users create named tokens on the web API access screen (`GET`/`POST /auth/tokens`, `DELETE /auth/tokens/{id}`). Those three routes require a session JWT. A PAT cannot mint or revoke tokens.
+
+- Secret format: `aletheia_pat_` plus 32 random bytes, shown once.
+- At rest: SHA-256 hash, last-four hint, name, `userId`, scopes, `createdAt`, optional `expiresAt`, `lastUsedAt`.
+- Default scope: `read`. Optional extra scope: `categorize`.
+- PAT auth resolves `userId` → current `familyId` on every request, so family reads stay in the same namespace as the apps.
+- `401` = missing, invalid, expired, or revoked credential. `403` = valid PAT on a route outside its scopes, or a family member without manager rights.
+
+**`read` allowlist:** `GET /auth/me`, `GET /statements`, `GET /statements/{id}`, `GET /categories`, `GET /accounts`, `GET /reminders`, `GET /families/mine`, `GET /pluggy/items`.
+
+For PAT callers, `GET /categories` does not seed or migrate `CATCONFIG` and ignores `X-Push-Token` / `X-Push-Unregister`.
+
+**`categorize` allowlist:** `PUT /categories`, `POST /categories/recategorize`, `POST /categories/rename`, `POST /categories/hide`, `POST /categories/apply`. Family manager checks still apply.
+
+PATs cannot call `POST /categories/ignore` (ignore removes matching transactions), statement import/delete/assign-account, account writes, family admin, reminder writes, device register, Pluggy connect/sync/item writes, Pierre sync, logout, or account deletion.
+
+Public API reference (no login):
+
+- `https://lucasdelevy.github.io/spendings-categorizer/openapi.json`
+- `https://lucasdelevy.github.io/spendings-categorizer/api/`
+
+## Family roles and writes
+
+`owner` and `admin` are managers. Solo users count as managers. Regular family members can read shared data and import their own statements (`POST /statements`). Manager-only writes include category mutations, account CRUD, statement delete and assign-account, reminder create/update/delete, family rename and member changes, Pluggy connect/sync, and Pierre sync. `DELETE /families` is owner-only. Any member can mark a reminder occurrence paid and set their own notify time.
 
 ## API Endpoints
 
-| Method | Path                       | Auth | Description                                |
-|--------|----------------------------|----- |--------------------------------------------|
-| POST   | `/auth/google`             | none | Exchange Google ID token for JWT           |
-| POST   | `/auth/apple`              | none | Exchange Apple identity token for JWT (iOS) |
-| POST   | `/auth/email`              | none | Demo email/password login (App Review)     |
-| GET    | `/auth/me`                 | JWT  | Get current user profile (incl. familyId, familyRole) |
-| DELETE | `/auth/me`                 | JWT  | Permanently delete the signed-in account   |
-| POST   | `/auth/logout`             | JWT  | Invalidate session                         |
-| GET    | `/statements`              | JWT  | List statements (family or solo scoped)    |
-| POST   | `/statements`              | JWT  | Save a processed statement                 |
-| GET    | `/statements/{id}`         | JWT  | Get statement (merged if family mode)      |
-| DELETE | `/statements/{id}`         | JWT  | Soft-delete a statement                    |
-| POST   | `/families`                | JWT  | Create a family                            |
-| GET    | `/families/mine`           | JWT  | Get user's family + members                |
-| PUT    | `/families`                | JWT  | Update family name (owner/admin)           |
-| DELETE | `/families`                | JWT  | Delete family (owner only)                 |
-| POST   | `/families/members`        | JWT  | Add member by email (owner/admin)          |
-| PUT    | `/families/members/{email}`| JWT  | Promote member to admin (owner/admin)      |
-| DELETE | `/families/members/{email}`| JWT  | Remove member (owner/admin)                |
-| GET    | `/categories`              | JWT  | Get category config (seeds defaults if missing) |
-| PUT    | `/categories`              | JWT  | Replace full category config               |
-| POST   | `/categories/recategorize` | JWT  | Re-categorize a transaction + update keyword rules |
-| GET    | `/accounts`                | JWT  | List bank accounts and cards (sanitized — no plaintext keys) |
-| POST   | `/accounts`                | JWT  | Create a new bank account or card           |
-| PUT    | `/accounts/{id}`           | JWT  | Update name / closing day / API key         |
-| DELETE | `/accounts/{id}`           | JWT  | Delete an account or card (transactions are preserved) |
-| GET    | `/reminders`               | JWT  | List upcoming occurrences (next 12 months) and reminder series |
-| POST   | `/reminders`               | JWT  | Create a reminder with startDate + recurrence (owner/admin, or solo user) |
-| PUT    | `/reminders/{id}`          | JWT  | Update name / startDate / recurrence (owner/admin)     |
-| DELETE | `/reminders/{id}`          | JWT  | Delete a reminder and its history (owner/admin)        |
-| PUT    | `/reminders/{id}/paid`     | JWT  | Mark an occurrence date paid or unpaid (any member)    |
-| PUT    | `/reminders/settings`      | JWT  | Set this user's reminder notification time (HH:mm)     |
-| POST   | `/statements/{id}/assign-account` | JWT  | Re-tag every transaction in a saved statement to an account; rebuckets across months when the card closing day moves transactions into a different bill window |
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/auth/google` | none | Exchange Google ID token for JWT |
+| POST | `/auth/apple` | none | Exchange Apple identity token for JWT (iOS) |
+| POST | `/auth/email` | none | Demo email/password login (App Review) |
+| GET | `/auth/me` | JWT or PAT `read` | Current user profile (incl. familyId, familyRole) |
+| DELETE | `/auth/me` | JWT | Permanently delete the signed-in account |
+| POST | `/auth/logout` | JWT | Invalidate session |
+| GET | `/auth/tokens` | JWT | List personal access tokens (no secrets) |
+| POST | `/auth/tokens` | JWT | Create a PAT; secret returned once; default scope `read` |
+| DELETE | `/auth/tokens/{id}` | JWT | Revoke a PAT |
+| GET | `/statements` | JWT or PAT `read` | List statements (family or solo scoped) |
+| POST | `/statements` | JWT (any member) | Save a processed statement |
+| GET | `/statements/{id}` | JWT or PAT `read` | Merged month view; encode `#` as `%23` |
+| DELETE | `/statements/{id}` | JWT + manager | Soft-delete that statement SK |
+| POST | `/statements/{id}/assign-account` | JWT + manager | Retag transactions; may rebucket card billing months |
+| GET | `/categories` | JWT or PAT `read` | Category config. Session callers seed defaults if missing. PAT callers do not write |
+| PUT | `/categories` | JWT + manager, or PAT `categorize` + manager | Replace full category config |
+| POST | `/categories/recategorize` | JWT + manager, or PAT `categorize` + manager | Recategorize a transaction and optionally learn a keyword |
+| POST | `/categories/rename` | JWT + manager, or PAT `categorize` + manager | Rename payee and store the rename rule |
+| POST | `/categories/ignore` | JWT + manager | Add ignore rule and remove matching transactions |
+| POST | `/categories/hide` | JWT + manager, or PAT `categorize` + manager | Toggle hidden and recompute summary |
+| POST | `/categories/apply` | JWT + manager, or PAT `categorize` + manager | Re-run keyword matching for a month |
+| GET | `/accounts` | JWT or PAT `read` | List accounts (sanitized; includes `fromPluggy`, `pluggyItemId`) |
+| POST | `/accounts` | JWT + manager | Create a bank account or card |
+| PUT | `/accounts/{id}` | JWT + manager | Update name / closing day; handler still accepts `apiKey` |
+| DELETE | `/accounts/{id}` | JWT + manager | Delete account; writes `PLUGGYSKIP#` when a Pluggy account id was stored |
+| GET | `/families/mine` | JWT or PAT `read` | Family + members (includes emails) |
+| POST | `/families` | JWT | Create a family |
+| PUT | `/families` | JWT + manager | Rename family |
+| DELETE | `/families` | JWT + owner | Delete family |
+| POST | `/families/members` | JWT + manager | Invite member by email |
+| PUT | `/families/members/{email}` | JWT + manager | Promote member to admin |
+| DELETE | `/families/members/{email}` | JWT + manager | Remove member |
+| POST | `/devices` | JWT | Store iOS push token |
+| DELETE | `/devices/{token}` | JWT | Delete push token |
+| GET | `/reminders` | JWT or PAT `read` | Series + next 12 months of occurrences |
+| POST | `/reminders` | JWT + manager | Create reminder |
+| PUT | `/reminders/{id}` | JWT + manager | Update reminder |
+| DELETE | `/reminders/{id}` | JWT + manager | Delete reminder and history |
+| PUT | `/reminders/{id}/paid` | JWT (any member) | Mark occurrence paid or unpaid |
+| PUT | `/reminders/settings` | JWT | Set this user's notify time (`HH:mm`) |
+| POST | `/pierre/sync` | JWT + manager | Always 410; Pierre fetch is off |
+| GET | `/pluggy/items` | JWT or PAT `read` | Connection status (no Pluggy secrets) |
+| POST | `/pluggy/connect-token` | JWT + manager | Short-lived Pluggy Connect token |
+| POST | `/pluggy/items` | JWT + manager | Register a Pluggy Item |
+| POST | `/pluggy/sync` | JWT + manager | Import accounts and transactions |
+| DELETE | `/pluggy/items/{id}` | JWT + manager | Delete Item at Pluggy and locally |
+| POST | `/pluggy/webhook` | Pluggy signature when secret is set | Import or delete a stored Item |
+
+`GET /categories` for session callers may also register or unregister an iOS device when `X-Push-Token` or `X-Push-Unregister` is present. That fallback exists because iOS retries device registration there if `POST /devices` fails.
 
 ## Project Structure
 
@@ -136,18 +201,18 @@ spendings-categorizer/
 ├── web/                    # Frontend (React + Vite)
 │   ├── src/
 │   │   ├── auth/           # AuthContext, GoogleSignIn, api client
-│   │   ├── components/     # UI components (TransactionTable, FamilyUploader, etc.)
-│   │   ├── engine/         # CSV parsing + categorization logic
-│   │   ├── pages/          # LoginPage, SavedStatements, FamilyPage
-│   │   └── types.ts
-│   └── public/             # Static assets
-├── ios/                    # Expo React Native app (planned)
+│   │   ├── components/     # UI components
+│   │   ├── pages/          # Dashboard overlays, including API access
+│   │   └── i18n/
+│   └── public/             # Static assets, openapi.json, api/
+├── ios/                    # Expo React Native app
+├── packages/shared/        # Shared CSV engine, types, ignore/limit helpers
 ├── backend/                # Lambda handlers
 │   ├── src/
-│   │   ├── handlers/       # auth.ts, statements.ts, families.ts, categories.ts
-│   │   ├── defaults/       # categories.ts (seed data for category config)
-│   │   ├── middleware/     # JWT auth, CORS
-│   │   └── services/       # DDB operations (userService, statementService, familyService, categoryService)
+│   │   ├── handlers/       # auth, statements, categories, families, accounts, devices, reminders, pierre, pluggy
+│   │   ├── defaults/       # seed data for category config
+│   │   ├── middleware/     # JWT, PAT request auth, CORS
+│   │   └── services/       # DynamoDB and provider operations
 │   ├── esbuild.config.mjs
 │   └── package.json
 ├── infra/                  # AWS CDK
@@ -155,42 +220,45 @@ spendings-categorizer/
 │   ├── lib/stack.ts
 │   └── package.json
 ├── docs/                   # This documentation
-└── .github/workflows/      # GitHub Pages deploy
+└── .github/workflows/      # GitHub Pages + backend CDK deploy
 ```
+
+Root `package.json` is an npm workspace for `web`, `ios`, and `packages/*`. CSV parse and categorize still run on the client through `@aletheia/shared`. Open Finance import runs on the Pluggy Lambda.
 
 ## Account API Key Encryption
 
-Open Finance API keys attached to an account are encrypted before being persisted to DynamoDB:
+Legacy Pierre Open Finance keys attached to an account are encrypted before being persisted to DynamoDB:
 
 - Algorithm: AES-256-GCM (authenticated encryption).
 - Key source: `ACCOUNT_KEY_SECRET` Lambda env var. Treated as raw base64-encoded 32 bytes when possible; otherwise SHA-256-derived from the provided string.
 - Storage format: `v1:<base64-iv>:<base64-tag>:<base64-ciphertext>` in the `apiKeyEncrypted` attribute.
-- Side-channel hint: a `apiKeyHint` field stores `••<last4>` so the UI can show the user which key is configured without exposing it.
-- Expiry flag: Pierre sync sets `apiKeyStatus: "expired"` when Pierre returns `expired_api_key` or `invalid_api_key`. The accounts API exposes this as `apiKeyExpired: true`. Saving a new key (or a successful sync) clears the flag.
-- Decryption: `decryptApiKey` remains available for stored Pierre keys. The accounts handler never returns the ciphertext or plaintext — it returns a sanitized `{ hasApiKey, apiKeyHint, apiKeyExpired }` projection via `toPublicAccount`. Pierre sync no longer reads those keys.
-- Rotation: rotate by setting a new `ACCOUNT_KEY_SECRET` and re-saving each account's API key (frontend re-submits the value), since the legacy ciphertext will no longer authenticate.
+- Side-channel hint: `apiKeyHint` stores `••<last4>`.
+- The accounts API never returns ciphertext or plaintext. `toPublicAccount` returns `{ hasApiKey, apiKeyHint, apiKeyExpired, fromPluggy, pluggyItemId, ... }`.
+- `decryptApiKey` and `setApiKeyStatusForAccounts` still exist. No live worker currently fetches Pierre or sets `apiKeyStatus`.
+- Web and iOS Accounts screens no longer collect or display API keys. `PUT /accounts/{id}` still accepts `apiKey` if a client sends it.
 
 ## Pluggy Open Finance
 
-Pluggy is the Open Finance provider in source. Production Pierre keeps running until Lucas deploys.
+Pluggy is the Open Finance importer in source. Pierre transaction fetch is off.
 
-- Credentials: the Pluggy Lambda reads `PLUGGY_CLIENT_ID` and `PLUGGY_CLIENT_SECRET` from env, exchanges them for a Pluggy API key, and never returns either value to web or iOS.
-- Connect: `POST /pluggy/connect-token` (JWT, family manager) returns a short-lived Connect Token. The client widget sends `item.id` to `POST /pluggy/items`. `GET /pluggy/items` lists stored connections. `DELETE /pluggy/items/{id}` removes the Item at Pluggy when possible and deletes the local record.
-- Sync: `POST /pluggy/sync` and an EventBridge rule every 5 minutes import accounts and transactions into `STMT#` records named `Pluggy Sync (...)`. The schedule reads data Pluggy has already collected.
-- Webhook: `POST /pluggy/webhook` accepts Pluggy item and transaction events and imports the stored Item. When `PLUGGY_WEBHOOK_SECRET` is set, the handler requires a valid `X-Pluggy-Signature`. Connect Token sends `options.webhookUrl` only when `PLUGGY_WEBHOOK_URL` is a public HTTPS URL. The 5-minute poll stays as a fallback. The route is not deployed yet.
-- The public connection shape is `{ itemId, connectorId, connectorName, status, executionStatus, needsReconnect, createdAt, updatedAt }`.
+- Credentials: the Pluggy Lambda reads `PLUGGY_CLIENT_ID` and `PLUGGY_CLIENT_SECRET` from env and never returns either value to web or iOS. The same Lambda holds `APNS_*` for category limit-alert pushes after import.
+- Connect routes still exist: `POST /pluggy/connect-token`, `POST /pluggy/items`, `DELETE /pluggy/items/{id}`, `POST /pluggy/sync`. After the Accounts rename/delete change, web and iOS Accounts screens no longer mount the Connect / Sync / Disconnect widgets. iOS dashboard pull-to-refresh still posts `/pluggy/sync`.
+- `GET /pluggy/items` lists stored connections. Public shape: `{ itemId, connectorId, connectorName, status, executionStatus, needsReconnect, createdAt, updatedAt }`.
+- Manual sync and `POST /pluggy/webhook` import accounts and transactions into `STMT#` records named `Pluggy Sync (...)`. Limit alerts run after that import.
+- The 5-minute Pluggy EventBridge rule exists in CDK with `enabled: false`. Webhook import is the live push path in source. When `PLUGGY_WEBHOOK_SECRET` is set, the handler requires `X-Pluggy-Signature`. Connect Token sends `options.webhookUrl` only when `PLUGGY_WEBHOOK_URL` is a public HTTPS URL.
+- Pierre: `POST /pierre/sync` returns 410. The Pierre 5-minute schedule only evaluates payment reminders and sends APNs using Pierre Lambda `APNS_*` env.
 
 ## Card Statement Bucketing (vencimento)
 
-Each credit card account stores a `closingDay` (default 30). When transactions are saved or synced from Pierre:
+Each credit card account stores a `closingDay` (default 30). When transactions are saved, assigned to an account, or synced from Pluggy:
 
 1. The handler computes a `billingMonth` per transaction. Transactions with `day <= closingDay` belong to the current month; later ones roll into the next month.
-2. The save handler groups transactions by computed `billingMonth` and writes them under the corresponding `STMT#<YYYYMM>#…` record, so reads stay efficient (no cross-month scan in the common case).
-3. `GET /statements/{id}` additionally pulls the previous and next month for users who have any card account with a closing day, then merges in only the transactions whose recomputed `billingMonth` matches the requested month — handling legacy data that didn't have `billingMonth` stored at write time.
+2. Writes group transactions by computed `billingMonth` under `STMT#<YYYYMM>#…`.
+3. `GET /statements/{id}` additionally pulls the previous and next month for users who have any card account with a closing day, then merges in only the transactions whose recomputed `billingMonth` matches the requested month.
 
 ## Deployment
 
-- **Frontend**: Push to `main` → GitHub Actions builds and deploys to GitHub Pages.
-- **Backend**: `cd backend && npm run build` then `cd ../infra && npx cdk deploy`.
-- **AWS Account**: 905418115093, region us-east-1.
-- CDK bootstrap already done. Stack name: `SpendingsCategorizerStack`.
+- **Frontend**: Push to `main` that touches `web/**` (and related web files) → GitHub Actions builds and deploys to GitHub Pages, including `openapi.json` and `/api/`.
+- **Backend**: Push to `main` that touches `backend/**` or `infra/**` → `.github/workflows/deploy-backend.yml` builds handlers and runs `npx cdk deploy`. Manual path: `cd backend && npm run build` then `cd ../infra && npx cdk deploy`. Code-only Lambda zip updates are documented in `AGENTS.md`.
+- CDK stack name: `SpendingsCategorizerStack`.
+- PAT routes are new API Gateway routes, so they need a CDK deploy. Handler auth changes must ship on every user-data Lambda.

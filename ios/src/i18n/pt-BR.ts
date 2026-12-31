@@ -435,6 +435,9 @@ const ptBR = {
       phase24Title: "Renomear e excluir contas",
       phase24Desc:
         "Contas não mostra mais Conectar banco, Sincronizar agora nem Desconectar. Cada conta tem Renomear e Excluir. O nome novo aparece no painel de transações. Excluir uma conta da Pluggy também guarda esse id da Pluggy para a próxima sincronização não recriar a conta.",
+      phase25Title: "Tokens de acesso pessoal",
+      phase25Desc:
+        "Quem está logado pode criar um token de API com nome para o Muse ou outro agente. O padrão é só leitura, com opção de atualizar categorias. O segredo aparece uma vez e pode ser revogado sem sair da conta. Ignorar transações, alterar contas, administrar a família, conectar/sincronizar Pluggy e importar extratos continuam bloqueados.",
     },
   },
 

@@ -1,11 +1,11 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { getCorsHeaders } from "../middleware/cors.js";
-import { verifyJWT, extractBearerToken } from "../middleware/auth.js";
-import { getSession } from "../services/sessionService.js";
+import { isPatCaller, requireRequestAuth } from "../middleware/requestAuth.js";
 import { getUser } from "../services/userService.js";
 import { requireFamilyManager } from "../services/familyAuth.js";
 import {
   getConfig,
+  getConfigReadOnly,
   saveConfig,
   addKeywordToCategory,
   addRenameMapping,
@@ -21,7 +21,7 @@ import { clampLimitAlertPercent } from "../services/limitAlertService.js";
 import { deleteDevice, normalizeDeviceToken, upsertDevice } from "../services/deviceService.js";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { docClient, TABLE_NAME } from "../services/dynamoClient.js";
-import type { JWTPayload, StatementRecord } from "../types.js";
+import type { AuthUser, StatementRecord } from "../types.js";
 
 function respond(statusCode: number, body: unknown, origin?: string): APIGatewayProxyResultV2 {
   return {
@@ -31,40 +31,34 @@ function respond(statusCode: number, body: unknown, origin?: string): APIGateway
   };
 }
 
-async function authenticate(event: APIGatewayProxyEventV2): Promise<JWTPayload | null> {
-  const token = extractBearerToken(event.headers?.authorization);
-  if (!token) return null;
-  const payload = await verifyJWT(token);
-  if (!payload) return null;
-  const session = await getSession(payload.userId, payload.sessionId);
-  if (!session) return null;
-  return payload;
-}
-
 async function handleGet(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const headers = event.headers ?? {};
-  const unregister = normalizeDeviceToken(headers["x-push-unregister"] ?? headers["X-Push-Unregister"] ?? "");
-  if (unregister) {
-    await deleteDevice(user.userId, unregister);
-  } else {
-    const pushToken = normalizeDeviceToken(headers["x-push-token"] ?? headers["X-Push-Token"] ?? "");
-    if (pushToken) {
-      const localeHeader = headers["x-push-locale"] ?? headers["X-Push-Locale"] ?? "en";
-      await upsertDevice({
-        userId: user.userId,
-        token: pushToken,
-        platform: "ios",
-        locale: localeHeader || "en",
-      });
+  if (!isPatCaller(user)) {
+    const unregister = normalizeDeviceToken(headers["x-push-unregister"] ?? headers["X-Push-Unregister"] ?? "");
+    if (unregister) {
+      await deleteDevice(user.userId, unregister);
+    } else {
+      const pushToken = normalizeDeviceToken(headers["x-push-token"] ?? headers["X-Push-Token"] ?? "");
+      if (pushToken) {
+        const localeHeader = headers["x-push-locale"] ?? headers["X-Push-Locale"] ?? "en";
+        await upsertDevice({
+          userId: user.userId,
+          token: pushToken,
+          platform: "ios",
+          locale: localeHeader || "en",
+        });
+      }
     }
   }
 
   const userRecord = await getUser(user.userId);
-  const config = await getConfig(user.userId, userRecord?.familyId);
+  const config = isPatCaller(user)
+    ? await getConfigReadOnly(user.userId, userRecord?.familyId)
+    : await getConfig(user.userId, userRecord?.familyId);
 
   return respond(200, {
     categories: config.categories,
@@ -76,7 +70,7 @@ async function handleGet(
 
 async function handlePut(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const body = JSON.parse(event.body || "{}");
@@ -126,7 +120,7 @@ async function handlePut(
 
 async function handleRecategorize(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const body = JSON.parse(event.body || "{}");
@@ -196,7 +190,7 @@ async function handleRecategorize(
 
 async function handleRename(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const body = JSON.parse(event.body || "{}");
@@ -230,7 +224,7 @@ async function handleRename(
 
 async function handleIgnore(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   try {
@@ -270,7 +264,7 @@ async function handleIgnore(
 
 async function handleHide(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const body = JSON.parse(event.body || "{}");
@@ -349,7 +343,7 @@ async function resolveTransaction(
 
 async function handleApply(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const body = JSON.parse(event.body || "{}");
@@ -373,8 +367,9 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     return respond(204, "", origin);
   }
 
-  const user = await authenticate(event);
-  if (!user) return respond(401, { error: "Unauthorized" }, origin);
+  const auth = await requireRequestAuth(event);
+  if (!auth.ok) return respond(auth.status, { error: auth.error }, origin);
+  const user = auth.user;
 
   const path = event.requestContext.http.path;
   const method = event.requestContext.http.method;
