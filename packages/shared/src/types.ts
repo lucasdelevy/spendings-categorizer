@@ -36,9 +36,17 @@ export interface Account {
   hasApiKey: boolean;
   apiKeyHint?: string;
   apiKeyExpired?: boolean;
+  /** True when this local account is linked to a Pluggy account. */
+  fromPluggy?: boolean;
+  /** Pluggy Item that owns the linked Pluggy account, when linked. */
+  pluggyItemId?: string;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export function isFromPluggy(account: Pick<Account, "fromPluggy" | "pluggyItemId">): boolean {
+  return account.fromPluggy === true || Boolean(account.pluggyItemId);
 }
 
 export type ReminderRecurrence = "once" | "monthly" | "yearly";

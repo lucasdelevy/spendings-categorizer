@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { Account, AccountType } from "@aletheia/shared";
+import { isFromPluggy, type Account, type AccountType } from "@aletheia/shared";
 import { useAccounts } from "../hooks/useAccounts";
 import type { CreateAccountInput, UpdateAccountInput } from "../hooks/useAccounts";
 import { useAuth } from "../auth/AuthContext";
@@ -28,6 +28,10 @@ const EMPTY_FORM: FormState = {
 function formatDayLabel(day: number | undefined): string {
   if (!day) return "—";
   return String(day);
+}
+
+function sortAccounts(accounts: Account[]): Account[] {
+  return [...accounts].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
 export default function AccountsPage({ onBack }: Props) {
@@ -123,6 +127,15 @@ export default function AccountsPage({ onBack }: Props) {
     .filter((c) => c.needsReconnect)
     .map((c) => c.connectorName || c.itemId);
 
+  const pluggyAccounts = useMemo(
+    () => sortAccounts(accounts.filter((account) => isFromPluggy(account))),
+    [accounts],
+  );
+  const otherAccounts = useMemo(
+    () => sortAccounts(accounts.filter((account) => !isFromPluggy(account))),
+    [accounts],
+  );
+
   return (
     <>
       <div className="mb-6 flex items-center gap-3">
@@ -143,7 +156,11 @@ export default function AccountsPage({ onBack }: Props) {
 
       <OpenFinanceExpiredBanner pluggyReconnectNames={reconnectNames} />
 
-      <PluggyConnectionsPanel canManage={canManage} onSynced={() => void refresh()} />
+      <PluggyConnectionsPanel
+        canManage={canManage}
+        accounts={accounts}
+        onSynced={() => void refresh()}
+      />
 
       {error && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
@@ -161,72 +178,36 @@ export default function AccountsPage({ onBack }: Props) {
           </p>
         )}
 
-        {accounts.map((account) => {
-          const isEditing = editing?.accountId === account.accountId;
-          return (
-            <div
-              key={account.accountId}
-              className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800"
-            >
-              {!isEditing ? (
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                        account.type === "bank"
-                          ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300"
-                          : "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300"
-                      }`}
-                    >
-                      {t(`accounts.type.${account.type}`)}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">
-                        {account.name}
-                      </div>
-                      {account.type === "card" && (
-                        <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                          {t("accounts.closingDayLabel")}:{" "}
-                          <strong className="text-gray-700 dark:text-gray-300">
-                            {formatDayLabel(account.closingDay)}
-                          </strong>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    {canManage && (
-                      <>
-                        <button
-                          onClick={() => startEdit(account)}
-                          className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
-                        >
-                          {t("accounts.edit")}
-                        </button>
-                        <button
-                          onClick={() => handleDelete(account)}
-                          className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
-                        >
-                          {t("accounts.delete")}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <AccountForm
-                  form={editForm}
-                  setForm={setEditForm}
-                  fixedType={account.type}
-                  onSubmit={handleUpdate}
-                  onCancel={cancelEdit}
-                  submitLabel={t("accounts.save")}
-                  busy={busy}
-                />
-              )}
-            </div>
-          );
-        })}
+        {pluggyAccounts.length > 0 && (
+          <AccountGroup
+            title={t("accounts.pluggyAccounts")}
+            accounts={pluggyAccounts}
+            editing={editing}
+            editForm={editForm}
+            setEditForm={setEditForm}
+            canManage={canManage}
+            busy={busy}
+            onEdit={startEdit}
+            onDelete={handleDelete}
+            onUpdate={handleUpdate}
+            onCancelEdit={cancelEdit}
+          />
+        )}
+        {otherAccounts.length > 0 && (
+          <AccountGroup
+            title={t("accounts.otherAccounts")}
+            accounts={otherAccounts}
+            editing={editing}
+            editForm={editForm}
+            setEditForm={setEditForm}
+            canManage={canManage}
+            busy={busy}
+            onEdit={startEdit}
+            onDelete={handleDelete}
+            onUpdate={handleUpdate}
+            onCancelEdit={cancelEdit}
+          />
+        )}
       </div>
 
       {canManage &&
@@ -256,6 +237,120 @@ export default function AccountsPage({ onBack }: Props) {
         </button>
       ))}
     </>
+  );
+}
+
+interface AccountGroupProps {
+  title: string;
+  accounts: Account[];
+  editing: Account | null;
+  editForm: FormState;
+  setEditForm: (updater: (state: FormState) => FormState) => void;
+  canManage: boolean;
+  busy: boolean;
+  onEdit: (account: Account) => void;
+  onDelete: (account: Account) => void;
+  onUpdate: () => void;
+  onCancelEdit: () => void;
+}
+
+function AccountGroup({
+  title,
+  accounts,
+  editing,
+  editForm,
+  setEditForm,
+  canManage,
+  busy,
+  onEdit,
+  onDelete,
+  onUpdate,
+  onCancelEdit,
+}: AccountGroupProps) {
+  const { t } = useTranslation();
+
+  return (
+    <section className="space-y-3">
+      <h2 className="pt-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+        {title}
+      </h2>
+      {accounts.map((account) => {
+        const isEditing = editing?.accountId === account.accountId;
+        const fromPluggy = isFromPluggy(account);
+        return (
+          <div
+            key={account.accountId}
+            className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800"
+          >
+            {!isEditing ? (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                        account.type === "bank"
+                          ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300"
+                          : "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300"
+                      }`}
+                    >
+                      {t(`accounts.type.${account.type}`)}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                        fromPluggy
+                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300"
+                          : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                      }`}
+                    >
+                      {fromPluggy ? t("accounts.fromPluggy") : t("accounts.notFromPluggy")}
+                    </span>
+                  </div>
+                  <div className="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">
+                    {account.name}
+                  </div>
+                  {account.type === "card" && (
+                    <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                      {t("accounts.closingDayLabel")}:{" "}
+                      <strong className="text-gray-700 dark:text-gray-300">
+                        {formatDayLabel(account.closingDay)}
+                      </strong>
+                    </div>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {canManage && (
+                    <>
+                      <button
+                        onClick={() => onEdit(account)}
+                        className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                      >
+                        {t("accounts.edit")}
+                      </button>
+                      <button
+                        onClick={() => onDelete(account)}
+                        className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
+                      >
+                        {t("accounts.delete")}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <AccountForm
+                form={editForm}
+                setForm={setEditForm}
+                fixedType={account.type}
+                onSubmit={onUpdate}
+                onCancel={onCancelEdit}
+                submitLabel={t("accounts.save")}
+                busy={busy}
+              />
+            )}
+          </div>
+        );
+      })}
+    </section>
   );
 }
 

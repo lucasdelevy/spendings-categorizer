@@ -16,7 +16,11 @@ export interface UpdateAccountInput {
 }
 
 function normalizeAccount(account: Account): Account {
-  return { ...account, apiKeyExpired: account.apiKeyExpired === true };
+  return {
+    ...account,
+    apiKeyExpired: account.apiKeyExpired === true,
+    fromPluggy: account.fromPluggy === true || Boolean(account.pluggyItemId),
+  };
 }
 
 export function useAccounts(authenticated: boolean) {

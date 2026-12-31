@@ -321,12 +321,15 @@ export interface PublicAccount {
   hasApiKey: boolean;
   apiKeyHint?: string;
   apiKeyExpired?: boolean;
+  fromPluggy: boolean;
+  pluggyItemId?: string;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
 }
 
 export function toPublicAccount(record: AccountRecord): PublicAccount {
+  const fromPluggy = Boolean(record.pluggyAccountId || record.pluggyItemId);
   return {
     accountId: record.accountId,
     name: record.name,
@@ -335,6 +338,8 @@ export function toPublicAccount(record: AccountRecord): PublicAccount {
     hasApiKey: !!record.apiKeyEncrypted,
     apiKeyHint: record.apiKeyHint,
     apiKeyExpired: record.apiKeyStatus === "expired",
+    fromPluggy,
+    pluggyItemId: fromPluggy ? record.pluggyItemId : undefined,
     createdBy: record.createdBy,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,

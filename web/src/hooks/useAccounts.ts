@@ -36,6 +36,7 @@ export function useAccounts(authenticated: boolean): UseAccountsResult {
         (data.accounts ?? []).map((account) => ({
           ...account,
           apiKeyExpired: account.apiKeyExpired === true,
+          fromPluggy: account.fromPluggy === true || Boolean(account.pluggyItemId),
         })),
       );
     } catch {
@@ -51,13 +52,22 @@ export function useAccounts(authenticated: boolean): UseAccountsResult {
 
   const create = useCallback(async (input: CreateAccountInput) => {
     const res = await api.post<{ account: Account }>("/accounts", input);
-    setAccounts((prev) => [...prev, res.account]);
-    return res.account;
+    const account = {
+      ...res.account,
+      apiKeyExpired: res.account.apiKeyExpired === true,
+      fromPluggy: res.account.fromPluggy === true || Boolean(res.account.pluggyItemId),
+    };
+    setAccounts((prev) => [...prev, account]);
+    return account;
   }, []);
 
   const update = useCallback(async (accountId: string, input: UpdateAccountInput) => {
     const res = await api.put<{ account: Account }>(`/accounts/${accountId}`, input);
-    const account = { ...res.account, apiKeyExpired: res.account.apiKeyExpired === true };
+    const account = {
+      ...res.account,
+      apiKeyExpired: res.account.apiKeyExpired === true,
+      fromPluggy: res.account.fromPluggy === true || Boolean(res.account.pluggyItemId),
+    };
     setAccounts((prev) =>
       prev.map((a) => (a.accountId === accountId ? account : a)),
     );
