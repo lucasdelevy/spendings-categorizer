@@ -5,6 +5,7 @@ import BrandSplash from "../components/BrandSplash";
 import DrawerContent from "../components/DrawerContent";
 import AboutScreen from "../screens/AboutScreen";
 import AccountsScreen from "../screens/AccountsScreen";
+import ApiAccessScreen from "../screens/ApiAccessScreen";
 import RemindersScreen from "../screens/RemindersScreen";
 import CategoriesScreen from "../screens/CategoriesScreen";
 import DashboardScreen from "../screens/DashboardScreen";
@@ -51,6 +52,7 @@ function MainDrawer() {
       <Drawer.Screen name="Reminders" component={RemindersScreen} />
       <Drawer.Screen name="Family" component={FamilyScreen} />
       <Drawer.Screen name="ManageMonths" component={ManageMonthsScreen} options={{ title: "Manage Months" }} />
+      <Drawer.Screen name="ApiAccess" component={ApiAccessScreen} options={{ title: "API access" }} />
       <Drawer.Screen name="About" component={AboutScreen} />
     </Drawer.Navigator>
   );

@@ -6,6 +6,7 @@ const ptBR = {
     reminders: "Lembretes de pagamento",
     family: "Família",
     manageMonths: "Gerenciar Meses",
+    apiAccess: "Acesso à API",
     about: "Sobre Aletheia",
     dashboard: "Painel",
     logout: "Sair",
@@ -438,6 +439,9 @@ const ptBR = {
       phase25Title: "Tokens de acesso pessoal",
       phase25Desc:
         "Quem está logado pode criar um token de API com nome para o Muse ou outro agente. O padrão é só leitura, com opção de atualizar categorias. O segredo aparece uma vez e pode ser revogado sem sair da conta. Ignorar transações, alterar contas, administrar a família, conectar/sincronizar Pluggy e importar extratos continuam bloqueados.",
+      phase26Title: "Acesso à API no iOS",
+      phase26Desc:
+        "O menu do iOS agora inclui Acesso à API depois de Gerenciar Meses. Quem está logado pode criar um token com o escopo padrão de leitura, permitir atualizar categorias, copiar o segredo uma vez e listar ou revogar os tokens existentes.",
     },
   },
 
@@ -464,6 +468,34 @@ const ptBR = {
     date: "Data",
     custom: "Personalizado",
     member: "Membro",
+  },
+
+  apiAccess: {
+    title: "Acesso à API",
+    intro:
+      "Crie um token de acesso pessoal para o Muse ou outro agente. O escopo padrão é leitura. Você também pode permitir atualizar categorias. Cole o token só no pedido seguro de credencial, nunca no chat.",
+    docsLink: "Referência da API",
+    openApiLink: "OpenAPI JSON",
+    createTitle: "Criar um token",
+    nameLabel: "Nome",
+    categorizeLabel: "Permitir atualizar categorias",
+    categorizeHelp:
+      "Adiciona o escopo categorize: substituir a config, recategorizar, renomear, ocultar e aplicar. Ignorar continua bloqueado porque remove as transações correspondentes.",
+    create: "Criar token",
+    listTitle: "Seus tokens",
+    loading: "Carregando tokens…",
+    empty: "Nenhum token ainda.",
+    hint: "Termina em {{hint}}",
+    created: "Criado em {{date}}",
+    lastUsed: "Último uso {{date}}",
+    revoke: "Revogar",
+    revokeConfirm: "Revogar este token? Agentes que o usam perdem o acesso na hora.",
+    secretOnce: "Copie este token agora. O Aletheia não mostra de novo.",
+    copy: "Copiar token",
+    copied: "Copiado",
+    loadFailed: "Não foi possível carregar os tokens",
+    createFailed: "Não foi possível criar o token",
+    revokeFailed: "Não foi possível revogar o token",
   },
 } as const;
 

@@ -5,5 +5,6 @@ export type DrawerParamList = {
   Reminders: undefined;
   Family: undefined;
   ManageMonths: undefined;
+  ApiAccess: undefined;
   About: undefined;
 };

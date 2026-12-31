@@ -23,6 +23,7 @@ const NAV_ITEMS: { route: keyof import("../navigation/types").DrawerParamList; l
   { route: "Reminders", labelKey: "app.reminders" },
   { route: "Family", labelKey: "app.family" },
   { route: "ManageMonths", labelKey: "app.manageMonths" },
+  { route: "ApiAccess", labelKey: "app.apiAccess" },
 ];
 
 export default function DrawerContent({ user, onLogout, onDeleteAccount, ...props }: Props) {

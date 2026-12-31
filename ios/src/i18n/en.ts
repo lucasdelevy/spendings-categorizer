@@ -6,6 +6,7 @@ const en = {
     reminders: "Payment Reminders",
     family: "Family",
     manageMonths: "Manage Months",
+    apiAccess: "API access",
     about: "About Aletheia",
     dashboard: "Dashboard",
     logout: "Sign Out",
@@ -435,6 +436,9 @@ const en = {
       phase25Title: "Personal Access Tokens",
       phase25Desc:
         "Signed-in users can create a named API token for Muse or another agent. Tokens default to read-only, can optionally allow category updates, are shown once, and can be revoked without signing out. Ignore, account changes, family admin, Pluggy connect/sync, and statement import stay blocked.",
+      phase26Title: "API Access on iOS",
+      phase26Desc:
+        "The iOS drawer now includes API access after Manage Months. Signed-in users can create a token with the default read scope, optionally allow category updates, copy the secret once, and list or revoke existing tokens.",
     },
   },
 
@@ -461,6 +465,34 @@ const en = {
     date: "Date",
     custom: "Custom",
     member: "Member",
+  },
+
+  apiAccess: {
+    title: "API access",
+    intro:
+      "Create a personal access token for Muse or another agent. The default scope is read. You can also allow category updates. Paste the token only into a secure credential prompt, never into chat.",
+    docsLink: "Human API reference",
+    openApiLink: "OpenAPI JSON",
+    createTitle: "Create a token",
+    nameLabel: "Name",
+    categorizeLabel: "Allow category updates",
+    categorizeHelp:
+      "Adds the categorize scope: replace category config, recategorize, rename, hide, and apply. Ignore stays blocked because it removes matching transactions.",
+    create: "Create token",
+    listTitle: "Your tokens",
+    loading: "Loading tokens…",
+    empty: "No tokens yet.",
+    hint: "Ends in {{hint}}",
+    created: "Created {{date}}",
+    lastUsed: "Last used {{date}}",
+    revoke: "Revoke",
+    revokeConfirm: "Revoke this token? Agents using it will lose access immediately.",
+    secretOnce: "Copy this token now. Aletheia will not show it again.",
+    copy: "Copy token",
+    copied: "Copied",
+    loadFailed: "Could not load tokens",
+    createFailed: "Could not create token",
+    revokeFailed: "Could not revoke token",
   },
 } as const;
 
