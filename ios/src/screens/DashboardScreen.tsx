@@ -190,7 +190,6 @@ export default function DashboardScreen() {
         pluggyReconnectNames={pluggyConnections
           .filter((c) => c.needsReconnect)
           .map((c) => c.connectorName || c.itemId)}
-        onManageAccounts={() => navigation.navigate("Accounts")}
       />
 
       {error && (

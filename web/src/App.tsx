@@ -132,6 +132,7 @@ export default function App() {
   const [transactionsTab, setTransactionsTab] = useState<"all" | "byCategory">("all");
 
   const monthCache = useRef<Map<string, StatementResult>>(new Map());
+  const wasShowingAccounts = useRef(false);
 
   const availableMonths = Array.from(
     new Set(savedMonths.map((s) => s.id.split("#")[0])),
@@ -181,6 +182,13 @@ export default function App() {
     if (!user) return;
     void refreshPluggy();
   }, [user, refreshPluggy]);
+
+  useEffect(() => {
+    if (wasShowingAccounts.current && !showAccounts) {
+      void refreshAccounts();
+    }
+    wasShowingAccounts.current = showAccounts;
+  }, [showAccounts, refreshAccounts]);
 
   useEffect(() => {
     if (!user) return;
@@ -477,7 +485,7 @@ export default function App() {
       )}
 
       {activePage === "accounts" && (
-        <AccountsPage onBack={() => { setShowAccounts(false); refreshAccounts(); void refreshPluggy(); }} />
+        <AccountsPage onBack={() => { setShowAccounts(false); void refreshPluggy(); }} />
       )}
 
       {activePage === "reminders" && (
@@ -519,13 +527,6 @@ export default function App() {
               pluggyReconnectNames={pluggyConnections
                 .filter((c) => c.needsReconnect)
                 .map((c) => c.connectorName || c.itemId)}
-              onManageAccounts={() => {
-                setShowCategories(false);
-                setShowFamily(false);
-                setShowManage(false);
-                setShowAbout(false);
-                setShowAccounts(true);
-              }}
             />
 
           {canAddFiles && (

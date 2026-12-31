@@ -303,4 +303,14 @@ Key changes:
 - In source, Pierre no longer fetches transactions. `POST /pierre/sync` returns 410, the Pierre schedule only evaluates payment reminders, and web and iOS no longer ask for a Pierre key. Historical `Pierre Sync` statements stay visible.
 - Production Pierre is unchanged until Lucas deploys. The live Pierre Lambda and its schedule were not touched.
 
+## Phase 24: Rename and Delete Accounts
+
+The Accounts screen no longer offers the Pluggy connect flow. Connect bank, Sync now, and Disconnect are gone on web and iOS. Each account now has Rename and Delete, so duplicate Pierre and Pluggy rows can be cleaned up and a Pluggy-assigned name can be replaced. The dashboard reads the saved account name.
+
+Key changes:
+- Web and iOS Accounts drop the Pluggy connection panel and those three actions. Existing accounts stay until the user deletes them.
+- Rename uses the existing `PUT /accounts/{id}` name field. Sync matches by Pluggy account id and does not overwrite a saved name.
+- `DELETE /accounts/{id}` stores the Pluggy account id as `PLUGGYSKIP#<id>` before removing the local row. The next sync skips that Pluggy account, so it does not come back with the Pluggy name.
+- Production skip-on-delete needs the accounts and Pluggy Lambdas deployed with this change.
+
 
