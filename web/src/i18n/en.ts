@@ -362,6 +362,9 @@ const en = {
     featureLogTitle: "Feature Log",
     phase: "Phase {{number}}",
     features: {
+      phase26Title: "API Access on iOS",
+      phase26Desc:
+        "The iOS drawer now includes API access after Manage Months. Signed-in users can create a token with the default read scope, optionally allow category updates, copy the secret once, and list or revoke existing tokens.",
       phase25Title: "Personal Access Tokens",
       phase25Desc:
         "Signed-in users can create a named API token for Muse or another agent. Tokens default to read-only, can optionally allow category updates, are shown once, and can be revoked without signing out. Ignore, account changes, family admin, Pluggy connect/sync, and statement import stay blocked.",

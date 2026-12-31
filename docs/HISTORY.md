@@ -11,6 +11,7 @@ The phases below are a log of what landed at the time. Live behavior today:
 - The Pierre EventBridge rule still runs every 5 minutes and only evaluates payment reminders.
 - Web and iOS Accounts list, rename, and delete accounts. Connect, Sync now, and Disconnect are not mounted. The reconnect banner lists connection names and does not open the Connect widget.
 - iOS dashboard pull-to-refresh still posts `/pluggy/sync`. Web has no Sync button.
+- Signed-in web and iOS both create, list, and revoke personal access tokens. Default scope is `read`; `categorize` is optional.
 
 ## Phase 1: Python Scripts (stateless, CLI)
 
@@ -346,5 +347,15 @@ Key changes:
 - Shared request auth accepts the existing session JWT or a PAT. Read tokens may call the documented GET allowlist. `categorize` also allows `PUT /categories`, recategorize, rename, hide, and apply. `POST /categories/ignore` stays blocked because it removes matching transactions. Account changes, family admin, Pluggy connect/sync, statement import or delete, and account deletion stay session-only.
 - For PAT callers, `GET /categories` does not seed or migrate config and ignores push-token headers.
 - Production needs a CDK deploy for the new token routes and a handler update on every user-data Lambda.
+
+## Phase 26: API Access on iOS
+
+The iOS app can create, list, and revoke personal access tokens the same way as the web API access screen. After sign-in, the drawer lists **API access** / **Acesso à API** after Manage Months and above About.
+
+Key changes:
+- New iOS screen calls `GET`/`POST /auth/tokens` and `DELETE /auth/tokens/{id}` with the session JWT already stored in SecureStore.
+- Create defaults the name to `Muse` and the scope to `read`. **Allow category updates** adds `categorize`. The secret is shown once and can be copied.
+- The token list shows name, last-four hint, scopes, created time, and last used time. Revoke asks for confirmation.
+- English and Portuguese strings match the web API access copy.
 
 

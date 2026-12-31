@@ -16,6 +16,7 @@
 │  iOS App (Expo React Native) — see ios/                         │
 │  - Same API; JWT in expo-secure-store                           │
 │  - Sign in with Apple, Google, or demo email; native fetch      │
+│  - Signed-in drawer: API access (create, list, revoke PATs)     │
 └────────────────────┬─────────────────────────────────────────────┘
                      │ HTTPS (Bearer JWT or PAT)
                      ▼
@@ -115,7 +116,7 @@ API Gateway has no authorizer. Shared middleware in `backend/src/middleware/requ
 
 ### Personal access tokens
 
-Signed-in users create named tokens on the web API access screen (`GET`/`POST /auth/tokens`, `DELETE /auth/tokens/{id}`). Those three routes require a session JWT. A PAT cannot mint or revoke tokens.
+Signed-in users create named tokens on the web API access screen and on the iOS API access drawer screen (`GET`/`POST /auth/tokens`, `DELETE /auth/tokens/{id}`). Those three routes require a session JWT. A PAT cannot mint or revoke tokens. Default create scope is `read`; both clients can add the optional `categorize` scope. The secret is shown once.
 
 - Secret format: `aletheia_pat_` plus 32 random bytes, shown once.
 - At rest: SHA-256 hash, last-four hint, name, `userId`, scopes, `createdAt`, optional `expiresAt`, `lastUsedAt`.
@@ -205,7 +206,7 @@ spendings-categorizer/
 │   │   ├── pages/          # Dashboard overlays, including API access
 │   │   └── i18n/
 │   └── public/             # Static assets, openapi.json, api/
-├── ios/                    # Expo React Native app
+├── ios/                    # Expo React Native app; drawer includes API access; drawer includes API access
 ├── packages/shared/        # Shared CSV engine, types, ignore/limit helpers
 ├── backend/                # Lambda handlers
 │   ├── src/

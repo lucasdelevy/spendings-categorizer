@@ -365,6 +365,9 @@ const ptBR = {
     featureLogTitle: "Histórico de Funcionalidades",
     phase: "Fase {{number}}",
     features: {
+      phase26Title: "Acesso à API no iOS",
+      phase26Desc:
+        "O menu do iOS agora inclui Acesso à API depois de Gerenciar Meses. Quem está logado pode criar um token com o escopo padrão de leitura, permitir atualizar categorias, copiar o segredo uma vez e listar ou revogar os tokens existentes.",
       phase25Title: "Tokens de acesso pessoal",
       phase25Desc:
         "Quem está logado pode criar um token de API com nome para o Muse ou outro agente. O padrão é só leitura, com opção de atualizar categorias. O segredo aparece uma vez e pode ser revogado sem sair da conta. Ignorar transações, alterar contas, administrar a família, conectar/sincronizar Pluggy e importar extratos continuam bloqueados.",
