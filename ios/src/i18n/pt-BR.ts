@@ -204,7 +204,7 @@ const ptBR = {
     title: "Contas e Cartões",
     back: "← Voltar",
     intro:
-      "Contas bancárias e cartões usados pelo Aletheia. Cada conta mostra se veio da Pluggy. Para cartões, defina o dia de fechamento para que o painel agrupe as transações pela fatura correta do mês.",
+      "Contas bancárias e cartões usados pelo Aletheia. Renomeie uma conta para mudar o nome que aparece no painel de transações. Exclua uma duplicata quando não quiser mais vê-la. Para cartões, defina o dia de fechamento para que o painel agrupe as transações pela fatura correta do mês.",
     loading: "Carregando contas…",
     empty:
       "Nenhuma conta cadastrada — adicione uma conta bancária ou cartão para começar.",
@@ -247,17 +247,20 @@ const ptBR = {
     pluggyAccounts: "Da Pluggy",
     otherAccounts: "Outras contas",
     pluggyReconnectBanner: "Conexão bancária precisa de atenção",
-    pluggyReconnectBody: "Reconecte {{names}} em Contas para retomar a sincronização.",
+    pluggyReconnectBody: "A sincronização de {{names}} está pausada até a conexão bancária voltar.",
     getNewPierreKey: "Gerar nova chave Pierre",
     pasteKeyOnAccount: "Colar chave na conta",
     saveKey: "Salvar chave",
     edit: "Editar",
+    rename: "Renomear",
     delete: "Excluir",
     save: "Salvar alterações",
     cancel: "Cancelar",
     create: "Criar",
     deleteConfirm:
-      'Excluir "{{name}}"? Isso não removerá as transações já importadas.',
+      'Excluir "{{name}}"? As transações já importadas permanecem. Uma conta da Pluggy não volta na próxima sincronização.',
+    updateFailed: "Não foi possível atualizar a conta.",
+    deleteFailed: "Não foi possível excluir a conta.",
   },
 
   reminders: {

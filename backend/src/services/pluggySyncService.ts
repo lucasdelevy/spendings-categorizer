@@ -29,6 +29,10 @@ import {
   saveConnection,
 } from "./pluggyConnectionService.js";
 import { evaluateAndNotifyLimitAlerts } from "./limitAlertService.js";
+import {
+  listIgnoredPluggyAccountIds,
+  shouldSkipPluggyAccount,
+} from "./pluggyIgnoreService.js";
 import type {
   AccountRecord,
   CategoryConfigRecord,
@@ -199,9 +203,11 @@ async function importItem(
   const { endDate } = getMonthRange(sorted[sorted.length - 1]);
 
   const remoteAccounts = await listPluggyAccounts(item.id);
+  const ignoredIds = await listIgnoredPluggyAccountIds(owner.userId, owner.familyId);
   const buckets = new Map<string, TransactionItem[]>();
 
   for (const remote of remoteAccounts) {
+    if (shouldSkipPluggyAccount(remote.id, ignoredIds)) continue;
     const local = await ensureLocalAccount(remote, item, owner, localAccounts);
     if (!local) continue;
 

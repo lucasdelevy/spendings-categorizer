@@ -201,7 +201,7 @@ const en = {
     title: "Accounts & Cards",
     back: "← Back",
     intro:
-      "Bank accounts and credit cards used by Aletheia. Each account is tagged by whether it comes from Pluggy. For credit cards, set the closing day so the dashboard groups transactions by the right monthly bill.",
+      "Bank accounts and credit cards used by Aletheia. Rename an account to change how it appears on the transactions dashboard. Delete a duplicate when you no longer want it. For credit cards, set the closing day so the dashboard groups transactions by the right monthly bill.",
     loading: "Loading accounts…",
     empty: "No accounts yet — add a bank account or card to get started.",
     addNew: "Add account or card",
@@ -248,16 +248,20 @@ const en = {
     pluggyAccounts: "From Pluggy",
     otherAccounts: "Other accounts",
     pluggyReconnectBanner: "Bank connection needs attention",
-    pluggyReconnectBody: "Reconnect {{names}} from Accounts to resume sync.",
+    pluggyReconnectBody: "Sync is paused for {{names}} until the bank connection is restored.",
     getNewPierreKey: "Get new Pierre key",
     pasteKeyOnAccount: "Paste key on account",
     saveKey: "Save key",
     edit: "Edit",
+    rename: "Rename",
     delete: "Delete",
     save: "Save changes",
     cancel: "Cancel",
     create: "Create",
-    deleteConfirm: 'Delete "{{name}}"? This will not remove past transactions.',
+    deleteConfirm:
+      'Delete "{{name}}"? Past transactions stay. A Pluggy account will not come back on the next sync.',
+    updateFailed: "Could not update the account.",
+    deleteFailed: "Could not delete the account.",
   },
 
   reminders: {
@@ -428,6 +432,9 @@ const en = {
       phase23Title: "Pluggy Connect and Sync",
       phase23Desc:
         "You can connect a bank through Pluggy on Accounts. Aletheia asks the server for a short Connect Token, the widget returns the connection, and sync imports new transactions into the same months the dashboard already shows. Pierre key paste is gone in the app source. Older Pierre sync statements stay in the month list. Production deploy waits on Lucas.",
+      phase24Title: "Rename and Delete Accounts",
+      phase24Desc:
+        "Accounts no longer shows Connect bank, Sync now, or Disconnect. Each account has Rename and Delete. A new name appears on the transactions dashboard. Deleting a Pluggy account also remembers that Pluggy account so the next sync does not recreate it.",
     },
   },
 

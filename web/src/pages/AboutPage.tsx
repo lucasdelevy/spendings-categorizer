@@ -12,6 +12,11 @@ interface FeatureEntry {
 
 const featureLog: FeatureEntry[] = [
   {
+    phase: "24",
+    title: "about.features.phase24Title",
+    description: "about.features.phase24Desc",
+  },
+  {
     phase: "23",
     title: "about.features.phase23Title",
     description: "about.features.phase23Desc",

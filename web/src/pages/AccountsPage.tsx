@@ -6,7 +6,6 @@ import type { CreateAccountInput, UpdateAccountInput } from "../hooks/useAccount
 import { useAuth } from "../auth/AuthContext";
 import { canManageFamily } from "../auth/permissions";
 import OpenFinanceExpiredBanner from "../components/OpenFinanceExpiredBanner";
-import PluggyConnectionsPanel from "../components/PluggyConnectionsPanel";
 import { usePluggyConnections } from "../hooks/usePluggyConnections";
 
 interface Props {
@@ -155,12 +154,6 @@ export default function AccountsPage({ onBack }: Props) {
       </p>
 
       <OpenFinanceExpiredBanner pluggyReconnectNames={reconnectNames} />
-
-      <PluggyConnectionsPanel
-        canManage={canManage}
-        accounts={accounts}
-        onSynced={() => void refresh()}
-      />
 
       {error && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
@@ -317,18 +310,18 @@ function AccountGroup({
                     </div>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   {canManage && (
                     <>
                       <button
                         onClick={() => onEdit(account)}
-                        className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                        className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
                       >
-                        {t("accounts.edit")}
+                        {t("accounts.rename")}
                       </button>
                       <button
                         onClick={() => onDelete(account)}
-                        className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
+                        className="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900"
                       >
                         {t("accounts.delete")}
                       </button>

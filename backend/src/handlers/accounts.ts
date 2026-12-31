@@ -6,11 +6,13 @@ import { getUser } from "../services/userService.js";
 import { requireFamilyManager } from "../services/familyAuth.js";
 import {
   createAccount,
+  getAccount,
   listAccounts,
   updateAccount,
   deleteAccount,
   toPublicAccount,
 } from "../services/accountService.js";
+import { ignorePluggyAccount } from "../services/pluggyIgnoreService.js";
 import type { JWTPayload, AccountType } from "../types.js";
 
 function respond(statusCode: number, body: unknown, origin?: string): APIGatewayProxyResultV2 {
@@ -113,6 +115,20 @@ async function handleDelete(
 
   const userRecord = await getUser(user.userId);
   const familyId = userRecord?.familyId;
+  const existing = await getAccount(user.userId, familyId, accountId);
+  if (!existing) return respond(404, { error: "Account not found" }, origin);
+
+  // Remember the Pluggy account id before the local row is gone, otherwise
+  // the next sync recreates the account with the name Pluggy assigned.
+  if (existing.pluggyAccountId) {
+    await ignorePluggyAccount({
+      userId: user.userId,
+      familyId,
+      pluggyAccountId: existing.pluggyAccountId,
+      pluggyItemId: existing.pluggyItemId,
+      deletedAccountId: accountId,
+    });
+  }
 
   await deleteAccount(user.userId, familyId, accountId);
   return respond(200, { message: "Deleted" }, origin);

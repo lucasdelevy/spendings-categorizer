@@ -203,7 +203,7 @@ const ptBR = {
     title: "Contas e Cartões",
     back: "← Voltar",
     intro:
-      "Contas bancárias e cartões usados pelo Aletheia. Cada conta mostra se veio da Pluggy. Para cartões, defina o dia de fechamento para que o painel agrupe as transações pela fatura correta do mês.",
+      "Contas bancárias e cartões usados pelo Aletheia. Renomeie uma conta para mudar o nome que aparece no painel de transações. Exclua uma duplicata quando não quiser mais vê-la. Para cartões, defina o dia de fechamento para que o painel agrupe as transações pela fatura correta do mês.",
     loading: "Carregando contas…",
     empty:
       "Nenhuma conta cadastrada — adicione uma conta bancária ou cartão para começar.",
@@ -251,17 +251,20 @@ const ptBR = {
     pluggyAccounts: "Da Pluggy",
     otherAccounts: "Outras contas",
     pluggyReconnectBanner: "Conexão bancária precisa de atenção",
-    pluggyReconnectBody: "Reconecte {{names}} em Contas para retomar a sincronização.",
+    pluggyReconnectBody: "A sincronização de {{names}} está pausada até a conexão bancária voltar.",
     getNewPierreKey: "Gerar nova chave Pierre",
     pasteKeyOnAccount: "Colar chave na conta",
     saveKey: "Salvar chave",
     edit: "Editar",
+    rename: "Renomear",
     delete: "Excluir",
     save: "Salvar alterações",
     cancel: "Cancelar",
     create: "Criar",
     deleteConfirm:
-      'Excluir "{{name}}"? Isso não removerá as transações já importadas.',
+      'Excluir "{{name}}"? As transações já importadas permanecem. Uma conta da Pluggy não volta na próxima sincronização.',
+    updateFailed: "Não foi possível atualizar a conta.",
+    deleteFailed: "Não foi possível excluir a conta.",
   },
 
   reminders: {
@@ -432,6 +435,9 @@ const ptBR = {
       phase23Title: "Conexão e sincronização Pluggy",
       phase23Desc:
         "Você pode conectar um banco pela Pluggy em Contas. O Aletheia pede ao servidor um Connect Token curto, o widget devolve a conexão, e a sincronização importa as transações novas para os mesmos meses que o dashboard já mostra. A colagem da chave Pierre saiu do código do app. Extratos antigos da sincronização Pierre continuam na lista do mês. O deploy em produção espera o Lucas.",
+      phase24Title: "Renomear e excluir contas",
+      phase24Desc:
+        "Contas não mostra mais Conectar banco, Sincronizar agora nem Desconectar. Cada conta tem Renomear e Excluir. O nome novo aparece no painel de transações. Excluir uma conta da Pluggy também guarda esse id da Pluggy para a próxima sincronização não recriar a conta.",
     },
   },
 
