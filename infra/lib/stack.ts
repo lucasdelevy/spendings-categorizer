@@ -171,6 +171,7 @@ export class SpendingsCategorizerStack extends cdk.Stack {
     new events.Rule(this, "PluggySyncSchedule", {
       schedule: events.Schedule.rate(cdk.Duration.minutes(5)),
       targets: [new targets.LambdaFunction(pluggyFunction)],
+      enabled: false,
     });
 
     table.grantReadWriteData(authFunction);

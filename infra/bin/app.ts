@@ -38,8 +38,9 @@ function copyLiveLambdaEnv(): void {
   const merged = {
     ...envOf("spendings-categorizer-auth"),
     ...envOf("spendings-categorizer-pierre"),
+    ...envOf("spendings-categorizer-pluggy"),
   };
-  const required = ["GOOGLE_CLIENT_ID", "JWT_SECRET", "ACCOUNT_KEY_SECRET"];
+  const required = ["GOOGLE_CLIENT_ID", "JWT_SECRET", "ACCOUNT_KEY_SECRET", "PLUGGY_CLIENT_ID", "PLUGGY_CLIENT_SECRET", "PLUGGY_WEBHOOK_URL"];
   const missing = required.filter((key) => !merged[key]);
   if (missing.length) {
     throw new Error(`live Lambda env missing ${missing.join(", ")}`);
