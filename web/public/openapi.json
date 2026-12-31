@@ -1,0 +1,466 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Aletheia API",
+    "version": "1.0.0",
+    "description": "HTTP API for Aletheia personal and family spending. Interactive clients send a 7-day session JWT. Agents such as Muse send a personal access token (PAT) as `Authorization: Bearer <pat>`. PATs default to the `read` scope. A token may also be given `categorize`. PATs cannot ignore transactions, change accounts, administer a family, connect or sync Pluggy, import or delete statements, or delete the user account. Family vs solo scoping is resolved from the token owner's current `familyId` on every request. Statement ids contain `#` and must be URL-encoded as `%23`."
+  },
+  "servers": [
+    {
+      "url": "https://9kb7anm4rl.execute-api.us-east-1.amazonaws.com", "description": "Production HTTP API", "x-pragma": "pragma: allowlist secret",
+      "description": "Production HTTP API pragma: allowlist secret"
+    }
+  ],
+  "tags": [
+    { "name": "Auth" },
+    { "name": "Tokens" },
+    { "name": "Statements" },
+    { "name": "Categories" },
+    { "name": "Accounts" },
+    { "name": "Families" },
+    { "name": "Reminders" },
+    { "name": "Devices" },
+    { "name": "Pluggy" },
+    { "name": "Pierre" }
+  ],
+  "paths": {
+    "/auth/google": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Sign in with a Google ID token",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["idToken"], "properties": { "idToken": { "type": "string" } } } } } },
+        "responses": { "200": { "description": "Session JWT and public user" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/auth/apple": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Sign in with an Apple identity token",
+        "security": [],
+        "responses": { "200": { "description": "Session JWT and public user" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/auth/email": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "App Review demo email login only",
+        "security": [],
+        "responses": { "200": { "description": "Session JWT and public user" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Current user profile",
+        "description": "Allowed for session JWT and for PATs with `read`. Returns email, name, picture, familyId, and familyRole.",
+        "security": [{ "sessionJwt": [] }, { "patRead": ["read"] }],
+        "responses": {
+          "200": { "description": "Public user" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "delete": {
+        "tags": ["Auth"],
+        "summary": "Permanently delete the signed-in account",
+        "description": "Session JWT only. PATs receive 403.",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "204": { "description": "Deleted" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Delete the current session",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Logged out" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/auth/tokens": {
+      "get": {
+        "tags": ["Tokens"],
+        "summary": "List personal access tokens",
+        "description": "Session JWT only. Never returns the secret or hash.",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Token metadata list" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "post": {
+        "tags": ["Tokens"],
+        "summary": "Create a personal access token",
+        "description": "Session JWT only. Default scopes are `[\"read\"]`. Pass `scopes: [\"read\", \"categorize\"]` to allow category writes. The raw token is returned once.",
+        "security": [{ "sessionJwt": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 64 },
+                  "scopes": { "type": "array", "items": { "type": "string", "enum": ["read", "categorize"] } },
+                  "expiresInDays": { "type": "integer", "minimum": 1, "maximum": 365 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Secret shown once plus token metadata" }, "400": { "description": "Invalid name or expiry" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/auth/tokens/{id}": {
+      "delete": {
+        "tags": ["Tokens"],
+        "summary": "Revoke a personal access token",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Revoked" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "description": "Token not found" } }
+      }
+    },
+    "/statements": {
+      "get": {
+        "tags": ["Statements"],
+        "summary": "List saved statements",
+        "description": "Family members read `FAMILY#<familyId>`; solo users read `USER#<userId>`. Family lists merge every member's month records.",
+        "security": [{ "sessionJwt": [] }, { "patRead": ["read"] }],
+        "responses": { "200": { "description": "Statement list" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "post": {
+        "tags": ["Statements"],
+        "summary": "Import a processed statement",
+        "description": "Session JWT only. Any family member may import. PATs receive 403.",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Saved" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/statements/{id}": {
+      "get": {
+        "tags": ["Statements"],
+        "summary": "Read one month of transactions",
+        "description": "`{id}` is a year-month (`YYYYMM`) or a full statement id such as `202612#family`. Encode `#` as `%23`, for example `/statements/202612%23family`. The handler takes the first `#` segment as `YYYYMM` and merges every active record for that month. Family reads merge every member. Card accounts with a closing day also pull neighbouring months and keep transactions whose billing month matches.",
+        "security": [{ "sessionJwt": [] }, { "patRead": ["read"] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "example": "202612%23family" }],
+        "responses": { "200": { "description": "Merged month" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "description": "Not found" } }
+      },
+      "delete": {
+        "tags": ["Statements"],
+        "summary": "Soft-delete a statement",
+        "description": "Session JWT and family manager (solo users count as managers). PATs receive 403. Encode `#` as `%23`.",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Soft-deleted" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/statements/{id}/assign-account": {
+      "post": {
+        "tags": ["Statements"],
+        "summary": "Retag a statement to an account",
+        "description": "Session JWT and family manager. PATs receive 403.",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Assigned" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": ["Categories"],
+        "summary": "Read category config",
+        "description": "Session callers seed default `CATCONFIG` when missing and may migrate a legacy record. PAT callers receive the stored config, or in-memory defaults, without writing. PAT callers also ignore `X-Push-Token` and `X-Push-Unregister`.",
+        "security": [{ "sessionJwt": [] }, { "patRead": ["read"] }],
+        "responses": { "200": { "description": "categories, ignore, rename, limitAlertPercent" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "put": {
+        "tags": ["Categories"],
+        "summary": "Replace category config",
+        "description": "Session JWT and family manager, or a PAT with `categorize` whose owner is a manager. Removing a category recategorizes matching transactions.",
+        "security": [{ "sessionJwt": [] }, { "patCategorize": ["categorize"] }],
+        "responses": { "200": { "description": "Saved config" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/categories/recategorize": {
+      "post": {
+        "tags": ["Categories"],
+        "summary": "Recategorize a transaction",
+        "security": [{ "sessionJwt": [] }, { "patCategorize": ["categorize"] }],
+        "responses": { "200": { "description": "Updated" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/categories/rename": {
+      "post": {
+        "tags": ["Categories"],
+        "summary": "Rename a payee and store the rename rule",
+        "security": [{ "sessionJwt": [] }, { "patCategorize": ["categorize"] }],
+        "responses": { "200": { "description": "Renamed" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/categories/hide": {
+      "post": {
+        "tags": ["Categories"],
+        "summary": "Toggle a transaction hidden flag",
+        "security": [{ "sessionJwt": [] }, { "patCategorize": ["categorize"] }],
+        "responses": { "200": { "description": "Toggled" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/categories/apply": {
+      "post": {
+        "tags": ["Categories"],
+        "summary": "Re-run keyword matching for a month",
+        "security": [{ "sessionJwt": [] }, { "patCategorize": ["categorize"] }],
+        "responses": { "200": { "description": "Applied" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/categories/ignore": {
+      "post": {
+        "tags": ["Categories"],
+        "summary": "Ignore a payee and remove matching transactions",
+        "description": "Session JWT and family manager only. PATs receive 403 even with `categorize`, because ignore deletes matching transactions.",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Ignored" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/accounts": {
+      "get": {
+        "tags": ["Accounts"],
+        "summary": "List accounts",
+        "description": "Sanitized projection: no plaintext or ciphertext API keys.",
+        "security": [{ "sessionJwt": [] }, { "patRead": ["read"] }],
+        "responses": { "200": { "description": "Account list" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "post": {
+        "tags": ["Accounts"],
+        "summary": "Create an account",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "201": { "description": "Created" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/accounts/{id}": {
+      "put": {
+        "tags": ["Accounts"],
+        "summary": "Update an account",
+        "description": "Session JWT and family manager. PATs receive 403.",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "delete": {
+        "tags": ["Accounts"],
+        "summary": "Delete an account",
+        "description": "Session JWT and family manager. PATs receive 403. Transactions are kept. A deleted Pluggy account id is stored as `PLUGGYSKIP#` so the next sync does not recreate it.",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Deleted" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/families/mine": {
+      "get": {
+        "tags": ["Families"],
+        "summary": "Current family and members",
+        "description": "Includes member emails. Solo users receive `{ \"family\": null }`.",
+        "security": [{ "sessionJwt": [] }, { "patRead": ["read"] }],
+        "responses": { "200": { "description": "Family or null" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/families": {
+      "post": {
+        "tags": ["Families"],
+        "summary": "Create a family",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "201": { "description": "Created" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "put": {
+        "tags": ["Families"],
+        "summary": "Rename a family",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Renamed" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "delete": {
+        "tags": ["Families"],
+        "summary": "Delete a family",
+        "description": "Owner only. PATs receive 403.",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Deleted" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/families/members": {
+      "post": {
+        "tags": ["Families"],
+        "summary": "Invite a member by email",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Invited" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/families/members/{email}": {
+      "put": {
+        "tags": ["Families"],
+        "summary": "Promote a member to admin",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "email", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "delete": {
+        "tags": ["Families"],
+        "summary": "Remove a member",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "email", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Removed" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/reminders": {
+      "get": {
+        "tags": ["Reminders"],
+        "summary": "List reminder series and the next 12 months of occurrences",
+        "security": [{ "sessionJwt": [] }, { "patRead": ["read"] }],
+        "responses": { "200": { "description": "notifyTime, months, series" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "post": {
+        "tags": ["Reminders"],
+        "summary": "Create a reminder",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Created" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/reminders/settings": {
+      "put": {
+        "tags": ["Reminders"],
+        "summary": "Set this user's reminder notify time",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Saved" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/reminders/{id}": {
+      "put": {
+        "tags": ["Reminders"],
+        "summary": "Update a reminder",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "delete": {
+        "tags": ["Reminders"],
+        "summary": "Delete a reminder and its history",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Deleted" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/reminders/{id}/paid": {
+      "put": {
+        "tags": ["Reminders"],
+        "summary": "Mark an occurrence paid or unpaid",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/devices": {
+      "post": {
+        "tags": ["Devices"],
+        "summary": "Register an iOS push token",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Stored" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/devices/{token}": {
+      "delete": {
+        "tags": ["Devices"],
+        "summary": "Unregister an iOS push token",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Deleted" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/pluggy/items": {
+      "get": {
+        "tags": ["Pluggy"],
+        "summary": "List Pluggy connections",
+        "description": "Connection health only. No Pluggy client secret or API key.",
+        "security": [{ "sessionJwt": [] }, { "patRead": ["read"] }],
+        "responses": { "200": { "description": "Connections" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "post": {
+        "tags": ["Pluggy"],
+        "summary": "Register a Pluggy Item",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Stored" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/pluggy/connect-token": {
+      "post": {
+        "tags": ["Pluggy"],
+        "summary": "Create a short-lived Pluggy Connect token",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Connect token" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/pluggy/sync": {
+      "post": {
+        "tags": ["Pluggy"],
+        "summary": "Import Pluggy accounts and transactions",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "200": { "description": "Synced" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/pluggy/items/{id}": {
+      "delete": {
+        "tags": ["Pluggy"],
+        "summary": "Delete a Pluggy Item",
+        "security": [{ "sessionJwt": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Deleted" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/pluggy/webhook": {
+      "post": {
+        "tags": ["Pluggy"],
+        "summary": "Pluggy webhook",
+        "description": "Unauthenticated Pluggy callback. When `PLUGGY_WEBHOOK_SECRET` is set, `X-Pluggy-Signature` is required. Not for Muse.",
+        "security": [],
+        "responses": { "200": { "description": "Accepted or ignored" }, "401": { "description": "Invalid signature" } }
+      }
+    },
+    "/pierre/sync": {
+      "post": {
+        "tags": ["Pierre"],
+        "summary": "Pierre sync is disabled",
+        "description": "Always returns 410 after session auth and the family-manager check. PATs receive 403.",
+        "security": [{ "sessionJwt": [] }],
+        "responses": { "410": { "description": "Pierre sync is disabled" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionJwt": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "7-day HS256 session JWT from Google, Apple, or demo email login. Full user powers allowed by family role."
+      },
+      "patRead": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Personal access token with prefix `aletheia_pat_` and scope `read`."
+      },
+      "patCategorize": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Personal access token that also has scope `categorize`. Family manager rules still apply."
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing, invalid, expired, or revoked credential. Body: `{ \"error\": \"Unauthorized\" }` or a session-specific message."
+      },
+      "Forbidden": {
+        "description": "Authenticated PAT on a route outside its scopes, or a family member without manager rights. Body: `{ \"error\": \"...\" }`."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": { "error": { "type": "string" } }
+      }
+    }
+  }
+}

@@ -1,7 +1,6 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2, ScheduledEvent } from "aws-lambda";
 import { getCorsHeaders } from "../middleware/cors.js";
-import { verifyJWT, extractBearerToken } from "../middleware/auth.js";
-import { getSession } from "../services/sessionService.js";
+import { requireRequestAuth } from "../middleware/requestAuth.js";
 import { getUser } from "../services/userService.js";
 import { requireFamilyManager } from "../services/familyAuth.js";
 import { listMembers } from "../services/familyService.js";
@@ -31,7 +30,6 @@ import {
   toPublicConnection,
 } from "../services/pluggyConnectionService.js";
 import { getDefaultSyncMonths, syncPluggyOwner } from "../services/pluggySyncService.js";
-import type { JWTPayload } from "../types.js";
 
 function respond(statusCode: number, body: unknown, origin?: string): APIGatewayProxyResultV2 {
   return {
@@ -39,16 +37,6 @@ function respond(statusCode: number, body: unknown, origin?: string): APIGateway
     headers: getCorsHeaders(origin),
     body: JSON.stringify(body),
   };
-}
-
-async function authenticate(event: APIGatewayProxyEventV2): Promise<JWTPayload | null> {
-  const token = extractBearerToken(event.headers?.authorization);
-  if (!token) return null;
-  const payload = await verifyJWT(token);
-  if (!payload) return null;
-  const session = await getSession(payload.userId, payload.sessionId);
-  if (!session) return null;
-  return payload;
 }
 
 function pluggyFailure(err: unknown, origin?: string): APIGatewayProxyResultV2 {
@@ -220,8 +208,9 @@ export async function handler(
     return handleWebhook(apiEvent);
   }
 
-  const user = await authenticate(apiEvent);
-  if (!user) return respond(401, { error: "Unauthorized" }, origin);
+  const auth = await requireRequestAuth(apiEvent);
+  if (!auth.ok) return respond(auth.status, { error: auth.error }, origin);
+  const user = auth.user;
 
   const method = apiEvent.requestContext.http.method;
   const path = apiEvent.requestContext.http.path;

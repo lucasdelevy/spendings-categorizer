@@ -210,6 +210,37 @@ export interface JWTPayload {
   sessionId: string;
 }
 
+export type PatScope = "read" | "categorize";
+
+export interface PersonalAccessTokenRecord {
+  PK: string;
+  SK: string;
+  tokenId: string;
+  userId: string;
+  name: string;
+  tokenHash: string;
+  tokenHint: string;
+  scopes: PatScope[];
+  createdAt: string;
+  lastUsedAt?: string;
+  expiresAt?: number;
+}
+
+export interface PatHashLookup {
+  PK: string;
+  SK: "LINK";
+  userId: string;
+  tokenId: string;
+}
+
+export interface AuthUser {
+  userId: string;
+  kind: "session" | "pat";
+  sessionId?: string;
+  tokenId?: string;
+  scopes: PatScope[];
+}
+
 export interface ApiResponse {
   statusCode: number;
   headers: Record<string, string>;

@@ -1,7 +1,6 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { getCorsHeaders } from "../middleware/cors.js";
-import { extractBearerToken, verifyJWT } from "../middleware/auth.js";
-import { getSession } from "../services/sessionService.js";
+import { requireRequestAuth } from "../middleware/requestAuth.js";
 import { getUser, setReminderNotifyTime } from "../services/userService.js";
 import { requireFamilyManager } from "../services/familyAuth.js";
 import {
@@ -24,7 +23,7 @@ import {
   toUpcomingMonths,
   updateReminder,
 } from "../services/reminderService.js";
-import type { JWTPayload } from "../types.js";
+import type { AuthUser } from "../types.js";
 
 function respond(statusCode: number, body: unknown, origin?: string): APIGatewayProxyResultV2 {
   return {
@@ -34,19 +33,9 @@ function respond(statusCode: number, body: unknown, origin?: string): APIGateway
   };
 }
 
-async function authenticate(event: APIGatewayProxyEventV2): Promise<JWTPayload | null> {
-  const token = extractBearerToken(event.headers?.authorization);
-  if (!token) return null;
-  const payload = await verifyJWT(token);
-  if (!payload) return null;
-  const session = await getSession(payload.userId, payload.sessionId);
-  if (!session) return null;
-  return payload;
-}
-
 async function handleList(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const userRecord = await getUser(user.userId);
@@ -70,7 +59,7 @@ async function handleList(
 
 async function handleCreate(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const body = JSON.parse(event.body || "{}");
@@ -94,7 +83,7 @@ async function handleCreate(
 
 async function handleUpdate(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const reminderId = event.pathParameters?.id;
@@ -126,7 +115,7 @@ async function handleUpdate(
 
 async function handleDelete(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const reminderId = event.pathParameters?.id;
@@ -138,7 +127,7 @@ async function handleDelete(
 
 async function handlePaid(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const reminderId = event.pathParameters?.id;
@@ -182,7 +171,7 @@ async function handlePaid(
 
 async function handleSettings(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const body = JSON.parse(event.body || "{}");
@@ -199,8 +188,9 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     return respond(204, "", origin);
   }
 
-  const user = await authenticate(event);
-  if (!user) return respond(401, { error: "Unauthorized" }, origin);
+  const auth = await requireRequestAuth(event);
+  if (!auth.ok) return respond(auth.status, { error: auth.error }, origin);
+  const user = auth.user;
 
   const path = event.requestContext.http.path;
   const method = event.requestContext.http.method;

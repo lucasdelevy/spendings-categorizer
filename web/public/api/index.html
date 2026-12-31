@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aletheia API</title>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1.25rem; color: #111827; line-height: 1.6; }
+    h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.15rem; margin-top: 1.75rem; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; }
+    pre { background: #f3f4f6; padding: 0.75rem 1rem; overflow-x: auto; border-radius: 0.5rem; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+    th, td { border: 1px solid #e5e7eb; padding: 0.4rem 0.55rem; text-align: left; vertical-align: top; }
+    th { background: #f9fafb; }
+    .muted { color: #6b7280; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Aletheia API</h1>
+  <p class="muted">Public reference for agents and other HTTP clients. No login required to read this page.</p>
+  <p>Machine-readable spec: <a href="../openapi.json">openapi.json</a>.</p>
+  <p>Base URL: <code>https://9kb7anm4rl.execute-api.us-east-1.amazonaws.com</code></p> <!-- pragma: allowlist secret -->
+
+  <h2>Authentication</h2>
+  <p>Send <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+  <ul>
+    <li><strong>Session JWT</strong> — issued by Google, Apple, or the App Review demo email login. Lasts 7 days and can call every route the user's family role allows.</li>
+    <li><strong>Personal access token</strong> — prefix <code>aletheia_pat_</code>. Created while signed in. Hashed at rest, bound to one <code>userId</code>, and independently revocable. Default scope is <code>read</code>. A token may also be given <code>categorize</code>.</li>
+  </ul>
+  <p>Create, list, and revoke tokens in the signed-in web app under API access. The secret is shown once. Do not paste it into chat.</p>
+
+  <h2>PAT scopes</h2>
+  <p><code>read</code> may call:</p>
+  <ul>
+    <li><code>GET /auth/me</code></li>
+    <li><code>GET /statements</code></li>
+    <li><code>GET /statements/{id}</code></li>
+    <li><code>GET /categories</code> — does not seed or migrate config, and ignores push-token headers</li>
+    <li><code>GET /accounts</code></li>
+    <li><code>GET /reminders</code></li>
+    <li><code>GET /families/mine</code></li>
+    <li><code>GET /pluggy/items</code></li>
+  </ul>
+  <p><code>categorize</code> additionally may call:</p>
+  <ul>
+    <li><code>PUT /categories</code></li>
+    <li><code>POST /categories/recategorize</code></li>
+    <li><code>POST /categories/rename</code></li>
+    <li><code>POST /categories/hide</code></li>
+    <li><code>POST /categories/apply</code></li>
+  </ul>
+  <p>Family manager rules still apply to those writes. Solo users count as managers.</p>
+  <p>PATs cannot call <code>POST /categories/ignore</code> (ignore removes matching transactions), statement import or delete, account create/update/delete, family admin, Pluggy connect/sync, device register, logout, token management, or <code>DELETE /auth/me</code>.</p>
+
+  <h2>Errors</h2>
+  <ul>
+    <li><code>401</code> — missing, invalid, expired, or revoked credential. Body: <code>{ "error": "..." }</code>.</li>
+    <li><code>403</code> — a valid PAT on a route outside its scopes, a PAT on a session-only route, or a family member who is not a manager.</li>
+  </ul>
+
+  <h2>Family vs solo</h2>
+  <p>If the token owner currently has a <code>familyId</code>, statements, categories, accounts, reminders, and Pluggy connections are read under <code>FAMILY#&lt;familyId&gt;</code>. Otherwise they use <code>USER#&lt;userId&gt;</code>. Family month reads merge every member's records. Membership is resolved on every request, so a PAT follows the owner if they join or leave a family.</p>
+
+  <h2>Statement ids</h2>
+  <p>Ids contain <code>#</code>, for example <code>202612#family</code>. URL-encode that character as <code>%23</code>:</p>
+  <pre>GET /statements/202612%23family</pre>
+  <p>The handler uses the first segment as <code>YYYYMM</code> and returns the merged month.</p>
+
+  <h2>Today's routes</h2>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Session</th><th>PAT</th></tr></thead>
+    <tbody>
+      <tr><td>POST</td><td>/auth/google, /auth/apple, /auth/email</td><td>none</td><td>no</td></tr>
+      <tr><td>GET</td><td>/auth/me</td><td>yes</td><td>read</td></tr>
+      <tr><td>DELETE</td><td>/auth/me</td><td>yes</td><td>no</td></tr>
+      <tr><td>POST</td><td>/auth/logout</td><td>yes</td><td>no</td></tr>
+      <tr><td>GET, POST</td><td>/auth/tokens</td><td>yes</td><td>no</td></tr>
+      <tr><td>DELETE</td><td>/auth/tokens/{id}</td><td>yes</td><td>no</td></tr>
+      <tr><td>GET</td><td>/statements, /statements/{id}</td><td>yes</td><td>read</td></tr>
+      <tr><td>POST</td><td>/statements</td><td>any member</td><td>no</td></tr>
+      <tr><td>DELETE</td><td>/statements/{id}</td><td>manager</td><td>no</td></tr>
+      <tr><td>POST</td><td>/statements/{id}/assign-account</td><td>manager</td><td>no</td></tr>
+      <tr><td>GET</td><td>/categories</td><td>yes</td><td>read</td></tr>
+      <tr><td>PUT</td><td>/categories</td><td>manager</td><td>categorize</td></tr>
+      <tr><td>POST</td><td>/categories/recategorize, /rename, /hide, /apply</td><td>manager</td><td>categorize</td></tr>
+      <tr><td>POST</td><td>/categories/ignore</td><td>manager</td><td>no</td></tr>
+      <tr><td>GET</td><td>/accounts</td><td>yes</td><td>read</td></tr>
+      <tr><td>POST, PUT, DELETE</td><td>/accounts, /accounts/{id}</td><td>manager</td><td>no</td></tr>
+      <tr><td>GET</td><td>/families/mine</td><td>yes</td><td>read</td></tr>
+      <tr><td>POST, PUT, DELETE</td><td>/families, /families/members…</td><td>manager / owner</td><td>no</td></tr>
+      <tr><td>GET</td><td>/reminders</td><td>yes</td><td>read</td></tr>
+      <tr><td>POST, PUT, DELETE</td><td>/reminders…</td><td>yes / manager</td><td>no</td></tr>
+      <tr><td>POST, DELETE</td><td>/devices, /devices/{token}</td><td>yes</td><td>no</td></tr>
+      <tr><td>GET</td><td>/pluggy/items</td><td>yes</td><td>read</td></tr>
+      <tr><td>POST, DELETE</td><td>/pluggy/connect-token, /items, /sync</td><td>manager</td><td>no</td></tr>
+      <tr><td>POST</td><td>/pluggy/webhook</td><td>Pluggy signature</td><td>no</td></tr>
+      <tr><td>POST</td><td>/pierre/sync</td><td>manager, always 410</td><td>no</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Account API keys, Pluggy client secrets, JWT internals, and webhook secrets are never returned.</p>
+</body>
+</html>

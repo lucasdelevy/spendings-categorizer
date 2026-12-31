@@ -1,14 +1,23 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { OAuth2Client } from "google-auth-library";
 import { getCorsHeaders } from "../middleware/cors.js";
-import { createJWT, verifyJWT, extractBearerToken } from "../middleware/auth.js";
+import { createJWT } from "../middleware/auth.js";
+import { requireRequestAuth, requireSessionAuth } from "../middleware/requestAuth.js";
 import {
   upsertUser,
   getUser,
   setFamilyId,
   resolveUserId,
 } from "../services/userService.js";
-import { createSession, getSession, deleteSession } from "../services/sessionService.js";
+import { createSession, deleteSession } from "../services/sessionService.js";
+import {
+  createPat,
+  listPats,
+  normalizePatName,
+  parseExpiresInDays,
+  revokePat,
+  toPublicPat,
+} from "../services/patService.js";
 import { lookupFamilyByEmail, activateMember } from "../services/familyService.js";
 import { getFamilyRole } from "../services/familyAuth.js";
 import { verifyAppleIdentityToken } from "../services/appleAuth.js";
@@ -171,56 +180,101 @@ async function handleEmailLogin(event: APIGatewayProxyEventV2): Promise<APIGatew
 
 async function handleGetMe(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
-  const token = extractBearerToken(event.headers?.authorization);
-  if (!token) return respond(401, { error: "Unauthorized" }, origin);
+  const auth = await requireRequestAuth(event);
+  if (!auth.ok) return respond(auth.status, { error: auth.error }, origin);
 
-  const payload = await verifyJWT(token);
-  if (!payload) return respond(401, { error: "Invalid token" }, origin);
-
-  const session = await getSession(payload.userId, payload.sessionId);
-  if (!session) return respond(401, { error: "Session expired" }, origin);
-
-  const user = await getUser(payload.userId);
+  const user = await getUser(auth.user.userId);
   if (!user) return respond(404, { error: "User not found" }, origin);
 
   if (user.email) {
-    const canonicalId = await resolveUserId(payload.userId, user.email);
-    if (canonicalId !== payload.userId) {
+    const canonicalId = await resolveUserId(auth.user.userId, user.email);
+    if (canonicalId !== auth.user.userId) {
       return respond(401, { error: "Session expired" }, origin);
     }
   }
 
-  return respond(200, { user: await publicUser(payload.userId, user) }, origin);
+  return respond(200, { user: await publicUser(auth.user.userId, user) }, origin);
 }
 
 async function handleLogout(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
-  const token = extractBearerToken(event.headers?.authorization);
-  if (!token) return respond(401, { error: "Unauthorized" }, origin);
+  const auth = await requireSessionAuth(event);
+  if (!auth.ok) return respond(auth.status, { error: auth.error }, origin);
+  if (!auth.user.sessionId) return respond(401, { error: "Unauthorized" }, origin);
 
-  const payload = await verifyJWT(token);
-  if (!payload) return respond(401, { error: "Invalid token" }, origin);
-
-  await deleteSession(payload.userId, payload.sessionId);
+  await deleteSession(auth.user.userId, auth.user.sessionId);
   return respond(200, { message: "Logged out" }, origin);
 }
 
 async function handleDeleteMe(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
-  const token = extractBearerToken(event.headers?.authorization);
-  if (!token) return respond(401, { error: "Unauthorized" }, origin);
+  const auth = await requireSessionAuth(event);
+  if (!auth.ok) return respond(auth.status, { error: auth.error }, origin);
 
-  const payload = await verifyJWT(token);
-  if (!payload) return respond(401, { error: "Invalid token" }, origin);
-
-  const session = await getSession(payload.userId, payload.sessionId);
-  if (!session) return respond(401, { error: "Session expired" }, origin);
-
-  await deleteAccount(payload.userId);
+  await deleteAccount(auth.user.userId);
   return {
     statusCode: 204,
     headers: getCorsHeaders(origin),
   };
+}
+
+async function handleListTokens(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
+  const origin = event.headers?.origin;
+  const auth = await requireSessionAuth(event);
+  if (!auth.ok) return respond(auth.status, { error: auth.error }, origin);
+
+  const tokens = await listPats(auth.user.userId);
+  return respond(200, { tokens: tokens.map(toPublicPat) }, origin);
+}
+
+async function handleCreateToken(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
+  const origin = event.headers?.origin;
+  const auth = await requireSessionAuth(event);
+  if (!auth.ok) return respond(auth.status, { error: auth.error }, origin);
+
+  const body = JSON.parse(event.body || "{}") as {
+    name?: unknown;
+    scopes?: unknown;
+    expiresInDays?: unknown;
+  };
+  const name = normalizePatName(body.name);
+  if (!name) return respond(400, { error: "name is required" }, origin);
+
+  const expiresInDays = parseExpiresInDays(body.expiresInDays);
+  if (expiresInDays === null) {
+    return respond(400, { error: "expiresInDays must be an integer from 1 to 365" }, origin);
+  }
+
+  try {
+    const created = await createPat({
+      userId: auth.user.userId,
+      name,
+      scopes: body.scopes,
+      expiresInDays,
+    });
+    return respond(201, { token: created.secret, accessToken: toPublicPat(created.record) }, origin);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to create token";
+    if (message === "Token limit reached") {
+      return respond(409, { error: message }, origin);
+    }
+    console.error("Create PAT failed", err);
+    return respond(500, { error: "Failed to create token" }, origin);
+  }
+}
+
+async function handleRevokeToken(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
+  const origin = event.headers?.origin;
+  const auth = await requireSessionAuth(event);
+  if (!auth.ok) return respond(auth.status, { error: auth.error }, origin);
+
+  const tokenId = event.pathParameters?.id
+    ?? event.requestContext.http.path.slice("/auth/tokens/".length);
+  if (!tokenId) return respond(400, { error: "Missing token id" }, origin);
+
+  const revoked = await revokePat(auth.user.userId, decodeURIComponent(tokenId));
+  if (!revoked) return respond(404, { error: "Token not found" }, origin);
+  return respond(200, { message: "Revoked" }, origin);
 }
 
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
@@ -239,6 +293,9 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   if (method === "GET" && path === "/auth/me") return handleGetMe(event);
   if (method === "POST" && path === "/auth/logout") return handleLogout(event);
   if (method === "DELETE" && path === "/auth/me") return handleDeleteMe(event);
+  if (method === "GET" && path === "/auth/tokens") return handleListTokens(event);
+  if (method === "POST" && path === "/auth/tokens") return handleCreateToken(event);
+  if (method === "DELETE" && path.startsWith("/auth/tokens/")) return handleRevokeToken(event);
 
   return respond(404, { error: "Not found" }, origin);
 }

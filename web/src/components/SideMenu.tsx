@@ -18,6 +18,7 @@ interface Props {
   onReminders: () => void;
   onFamily: () => void;
   onManage: () => void;
+  onApiAccess: () => void;
   onAbout: () => void;
   user: User;
   onLogout: () => void;
@@ -33,6 +34,7 @@ export default function SideMenu({
   onReminders,
   onFamily,
   onManage,
+  onApiAccess,
   onAbout,
   user,
   onLogout,
@@ -148,6 +150,12 @@ export default function SideMenu({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
             {t("app.manageMonths")}
+          </button>
+          <button onClick={() => handleNav(onApiAccess)} className={navItem}>
+            <svg className="h-4 w-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+            </svg>
+            {t("app.apiAccess")}
           </button>
         </nav>
 

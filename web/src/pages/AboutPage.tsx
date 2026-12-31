@@ -12,6 +12,11 @@ interface FeatureEntry {
 
 const featureLog: FeatureEntry[] = [
   {
+    phase: "25",
+    title: "about.features.phase25Title",
+    description: "about.features.phase25Desc",
+  },
+  {
     phase: "24",
     title: "about.features.phase24Title",
     description: "about.features.phase24Desc",
@@ -165,6 +170,16 @@ export default function AboutPage({ onBack }: Props) {
         <blockquote className="border-l-4 border-indigo-300 pl-4 italic text-gray-500 dark:border-indigo-600 dark:text-gray-400">
           {t("about.nameQuote")}
         </blockquote>
+        <p className="mt-4 text-sm">
+          <a
+            href={`${import.meta.env.BASE_URL}api/`}
+            className="font-medium text-indigo-600 underline hover:text-indigo-800 dark:text-indigo-400"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("about.apiDocs")}
+          </a>
+        </p>
       </section>
 
       {/* Feature log */}

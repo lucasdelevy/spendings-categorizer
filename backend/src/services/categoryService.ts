@@ -88,6 +88,39 @@ export async function getConfig(
   return seedDefaults(userId, familyId);
 }
 
+/** Read category config without seeding defaults or writing a legacy migration. */
+export async function getConfigReadOnly(
+  userId: string,
+  familyId?: string,
+): Promise<CategoryConfigRecord> {
+  const result = await docClient.send(
+    new GetCommand({
+      TableName: TABLE_NAME,
+      Key: { PK: pk(userId, familyId), SK: "CATCONFIG" },
+    }),
+  );
+
+  if (result.Item) {
+    const raw = result.Item as LegacyConfigRecord;
+    if (raw.bankCategories && !raw.categories) {
+      const migrated = migrateRecord(raw);
+      return {
+        PK: pk(userId, familyId),
+        SK: "CATCONFIG",
+        ...migrated,
+      };
+    }
+    return result.Item as CategoryConfigRecord;
+  }
+
+  const defaults = buildDefaultConfig();
+  return {
+    PK: pk(userId, familyId),
+    SK: "CATCONFIG",
+    ...defaults,
+  };
+}
+
 export async function saveConfig(
   userId: string,
   familyId: string | undefined,

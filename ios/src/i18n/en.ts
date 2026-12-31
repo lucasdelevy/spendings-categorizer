@@ -432,6 +432,9 @@ const en = {
       phase24Title: "Rename and Delete Accounts",
       phase24Desc:
         "Accounts no longer shows Connect bank, Sync now, or Disconnect. Each account has Rename and Delete. A new name appears on the transactions dashboard. Deleting a Pluggy account also remembers that Pluggy account so the next sync does not recreate it.",
+      phase25Title: "Personal Access Tokens",
+      phase25Desc:
+        "Signed-in users can create a named API token for Muse or another agent. Tokens default to read-only, can optionally allow category updates, are shown once, and can be revoked without signing out. Ignore, account changes, family admin, Pluggy connect/sync, and statement import stay blocked.",
     },
   },
 

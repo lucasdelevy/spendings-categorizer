@@ -1,7 +1,6 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { getCorsHeaders } from "../middleware/cors.js";
-import { verifyJWT, extractBearerToken } from "../middleware/auth.js";
-import { getSession } from "../services/sessionService.js";
+import { requireRequestAuth } from "../middleware/requestAuth.js";
 import { getUser, setFamilyId } from "../services/userService.js";
 import { isFamilyManager } from "../services/familyAuth.js";
 import {
@@ -14,7 +13,7 @@ import {
   setMemberRole,
   deleteFamily,
 } from "../services/familyService.js";
-import type { FamilyMemberRecord, JWTPayload } from "../types.js";
+import type { AuthUser, FamilyMemberRecord } from "../types.js";
 
 function respond(statusCode: number, body: unknown, origin?: string): APIGatewayProxyResultV2 {
   return {
@@ -22,19 +21,6 @@ function respond(statusCode: number, body: unknown, origin?: string): APIGateway
     headers: getCorsHeaders(origin),
     body: JSON.stringify(body),
   };
-}
-
-async function authenticate(event: APIGatewayProxyEventV2): Promise<JWTPayload | null> {
-  const token = extractBearerToken(event.headers?.authorization);
-  if (!token) return null;
-
-  const payload = await verifyJWT(token);
-  if (!payload) return null;
-
-  const session = await getSession(payload.userId, payload.sessionId);
-  if (!session) return null;
-
-  return payload;
 }
 
 function findCaller(members: FamilyMemberRecord[], userId: string): FamilyMemberRecord | undefined {
@@ -55,7 +41,7 @@ function requireManager(
 
 async function handleCreate(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const body = JSON.parse(event.body || "{}");
@@ -88,7 +74,7 @@ async function handleCreate(
 
 async function handleGetMine(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const userRecord = await getUser(user.userId);
@@ -125,7 +111,7 @@ async function handleGetMine(
 
 async function handleAddMember(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const body = JSON.parse(event.body || "{}");
@@ -158,7 +144,7 @@ async function handleAddMember(
 
 async function handleRemoveMember(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const email = decodeURIComponent(event.pathParameters?.email || "");
@@ -188,7 +174,7 @@ async function handleRemoveMember(
 
 async function handleSetMemberRole(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const email = decodeURIComponent(event.pathParameters?.email || "");
@@ -229,7 +215,7 @@ async function handleSetMemberRole(
 
 async function handleUpdate(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const body = JSON.parse(event.body || "{}");
@@ -253,7 +239,7 @@ async function handleUpdate(
 
 async function handleDeleteFamily(
   event: APIGatewayProxyEventV2,
-  user: JWTPayload,
+  user: AuthUser,
 ): Promise<APIGatewayProxyResultV2> {
   const origin = event.headers?.origin;
   const userRecord = await getUser(user.userId);
@@ -278,8 +264,9 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     return respond(204, "", origin);
   }
 
-  const user = await authenticate(event);
-  if (!user) return respond(401, { error: "Unauthorized" }, origin);
+  const auth = await requireRequestAuth(event);
+  if (!auth.ok) return respond(auth.status, { error: auth.error }, origin);
+  const user = auth.user;
 
   const path = event.requestContext.http.path;
   const method = event.requestContext.http.method;
