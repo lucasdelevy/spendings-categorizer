@@ -101,7 +101,7 @@ Both modes write `SK = STMT#<YYYYMM>#<type>#<timestamp>`. Each save appends a ne
 
 `{id}` often looks like `202612#family`. Clients must URL-encode `#` as `%23`.
 
-Web and iOS dashboards open on the current calendar month when that month appears in `GET /statements`. If the current month has no stored statements, they open the newest available month. Card charges after a card's closing day stay on the next billing month; the dashboard month is that billing month, and purchase dates are unchanged.
+Web and iOS dashboards open on the current calendar month from today's date. If that month has no stored statements, they still select that calendar month rather than a later billing month. Card charges after a card's closing day stay on the next billing month; the dashboard month is that billing month, and purchase dates are unchanged.
 
 ## Authentication Flow
 

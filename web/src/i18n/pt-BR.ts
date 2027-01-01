@@ -365,6 +365,9 @@ const ptBR = {
     featureLogTitle: "Histórico de Funcionalidades",
     phase: "Fase {{number}}",
     features: {
+      phase28Title: "Abrir no mês civil atual",
+      phase28Desc:
+        "Os painéis web e iOS abrem no mês civil atual a partir da data de hoje. Se esse mês ainda não tiver extratos, eles continuam nesse mês em vez de uma fatura posterior. Compras de cartão depois do fechamento continuam na fatura seguinte.",
       phase27Title: "Lista completa de meses e abertura no mês atual",
       phase27Desc:
         "A lista de meses do painel agora inclui todos os meses gravados. Web e iOS abrem no mês civil atual quando esse mês tem extratos; senão, no mês mais recente disponível. Compras de cartão depois do fechamento continuam na fatura seguinte.",
