@@ -12,6 +12,7 @@ The phases below are a log of what landed at the time. Live behavior today:
 - Web and iOS Accounts list, rename, and delete accounts. Connect, Sync now, and Disconnect are not mounted. The reconnect banner lists connection names and does not open the Connect widget.
 - iOS dashboard pull-to-refresh still posts `/pluggy/sync`. Web has no Sync button.
 - Signed-in web and iOS both create, list, and revoke personal access tokens. Default scope is `read`; `categorize` is optional.
+- `GET /statements` follows DynamoDB pagination and returns every stored month. Web and iOS open on the current calendar month when that month exists, otherwise the newest available month. Card billing months and purchase dates are unchanged.
 
 ## Phase 1: Python Scripts (stateless, CLI)
 
@@ -357,5 +358,14 @@ Key changes:
 - Create defaults the name to `Muse` and the scope to `read`. **Allow category updates** adds `categorize`. The secret is shown once and can be copied.
 - The token list shows name, last-four hint, scopes, created time, and last used time. Revoke asks for confirmation.
 - English and Portuguese strings match the web API access copy.
+
+## Phase 27: Full month list and current-month open
+
+`GET /statements` used to stop after the first DynamoDB Query page. A family partition larger than 1 MB dropped later months, so the apps treated October as the newest month and opened there. Listing now follows `LastEvaluatedKey` until every stored month is returned. After the list loads, web and iOS open the current calendar month when that month exists, and otherwise the newest available month. Card closing-day billing months and December purchase dates on the next bill are unchanged.
+
+Key changes:
+- `listStatements` and `getMonthStatements` loop on `ExclusiveStartKey` / `LastEvaluatedKey`.
+- Web `App.tsx` and iOS `useDashboard` pick the open month with `pickOpenMonth`: current calendar month if present, else the newest stored month.
+- Production listing stays truncated until the statements Lambda, and any Lambda that lists statements such as categories, is updated with this code.
 
 

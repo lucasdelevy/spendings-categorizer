@@ -365,6 +365,9 @@ const ptBR = {
     featureLogTitle: "Histórico de Funcionalidades",
     phase: "Fase {{number}}",
     features: {
+      phase27Title: "Lista completa de meses e abertura no mês atual",
+      phase27Desc:
+        "A lista de meses do painel agora inclui todos os meses gravados. Web e iOS abrem no mês civil atual quando esse mês tem extratos; senão, no mês mais recente disponível. Compras de cartão depois do fechamento continuam na fatura seguinte.",
       phase26Title: "Acesso à API no iOS",
       phase26Desc:
         "O menu do iOS agora inclui Acesso à API depois de Gerenciar Meses. Quem está logado pode criar um token com o escopo padrão de leitura, permitir atualizar categorias, copiar o segredo uma vez e listar ou revogar os tokens existentes.",

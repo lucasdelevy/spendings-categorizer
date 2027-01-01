@@ -97,9 +97,11 @@ The statement service checks `user.familyId`:
 - **Has family**: PK = `FAMILY#<familyId>`
 - **No family (solo)**: PK = `USER#<userId>`
 
-Both modes write `SK = STMT#<YYYYMM>#<type>#<timestamp>`. Each save appends a new timestamped record. `GET /statements/{id}` takes the first `#` segment of `{id}` as `YYYYMM`, queries `begins_with(SK, STMT#<YYYYMM>#)`, and merges every active record for that month. Family reads therefore combine every member's uploads.
+Both modes write `SK = STMT#<YYYYMM>#<type>#<timestamp>`. Each save appends a new timestamped record. `GET /statements` queries `begins_with(SK, STMT#)` and follows DynamoDB `LastEvaluatedKey` until every page is read, so the list includes every stored month even when the partition is larger than one Query page. `GET /statements/{id}` takes the first `#` segment of `{id}` as `YYYYMM`, queries `begins_with(SK, STMT#<YYYYMM>#)` with the same pagination, and merges every active record for that month. Family reads therefore combine every member's uploads.
 
 `{id}` often looks like `202612#family`. Clients must URL-encode `#` as `%23`.
+
+Web and iOS dashboards open on the current calendar month when that month appears in `GET /statements`. If the current month has no stored statements, they open the newest available month. Card charges after a card's closing day stay on the next billing month; the dashboard month is that billing month, and purchase dates are unchanged.
 
 ## Authentication Flow
 
@@ -154,7 +156,7 @@ Public API reference (no login):
 | GET | `/auth/tokens` | JWT | List personal access tokens (no secrets) |
 | POST | `/auth/tokens` | JWT | Create a PAT; secret returned once; default scope `read` |
 | DELETE | `/auth/tokens/{id}` | JWT | Revoke a PAT |
-| GET | `/statements` | JWT or PAT `read` | List statements (family or solo scoped) |
+| GET | `/statements` | JWT or PAT `read` | List every stored statement month (family or solo scoped; paginated Query) |
 | POST | `/statements` | JWT (any member) | Save a processed statement |
 | GET | `/statements/{id}` | JWT or PAT `read` | Merged month view; encode `#` as `%23` |
 | DELETE | `/statements/{id}` | JWT + manager | Soft-delete that statement SK |
