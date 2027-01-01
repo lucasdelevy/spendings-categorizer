@@ -195,13 +195,10 @@ export default function App() {
   useEffect(() => {
     if (!user) return;
     loadSavedMonths().then((items) => {
-      if (items.length > 0) {
-        const months = Array.from(
-          new Set(items.map((s) => s.id.split("#")[0])),
-        );
-        const openMonth = pickOpenMonth(months, currentYearMonth());
-        if (openMonth) setSelectedMonth(openMonth);
-      }
+      const months = Array.from(
+        new Set(items.map((s) => s.id.split("#")[0])),
+      );
+      setSelectedMonth(pickOpenMonth(months, currentYearMonth()));
     });
   }, [user, loadSavedMonths]);
 

@@ -12,7 +12,7 @@ The phases below are a log of what landed at the time. Live behavior today:
 - Web and iOS Accounts list, rename, and delete accounts. Connect, Sync now, and Disconnect are not mounted. The reconnect banner lists connection names and does not open the Connect widget.
 - iOS dashboard pull-to-refresh still posts `/pluggy/sync`. Web has no Sync button.
 - Signed-in web and iOS both create, list, and revoke personal access tokens. Default scope is `read`; `categorize` is optional.
-- `GET /statements` follows DynamoDB pagination and returns every stored month. Web and iOS open on the current calendar month when that month exists, otherwise the newest available month. Card billing months and purchase dates are unchanged.
+- `GET /statements` follows DynamoDB pagination and returns every stored month. Web and iOS open on the current calendar month from today's date, even when that month has no stored statements. Card billing months and purchase dates are unchanged.
 
 ## Phase 1: Python Scripts (stateless, CLI)
 
@@ -367,5 +367,14 @@ Key changes:
 - `listStatements` and `getMonthStatements` loop on `ExclusiveStartKey` / `LastEvaluatedKey`.
 - Web `App.tsx` and iOS `useDashboard` pick the open month with `pickOpenMonth`: current calendar month if present, else the newest stored month.
 - Production listing stays truncated until the statements Lambda, and any Lambda that lists statements such as categories, is updated with this code.
+
+## Phase 28: Dashboard opens on the current calendar month
+
+After the full month list landed, a later billing month could still win. Future card installments are stored under February 2027, so a client that opened the newest stored month showed February on 1 January 2027. Web and iOS now open the current calendar month from today's date. If that month has no statement yet, they still select that calendar month rather than a later billing month. Card closing-day billing assignment is unchanged.
+
+Key changes:
+- Shared `pickOpenMonth` always returns the current calendar month.
+- Web `App.tsx` and iOS `useDashboard` keep that month selected after `GET /statements` loads, including when the current month is missing from the list.
+- iOS clears the dashboard splash when the current month has no stored statements, so an empty current month still opens.
 
 

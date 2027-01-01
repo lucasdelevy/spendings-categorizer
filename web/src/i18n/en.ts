@@ -362,6 +362,9 @@ const en = {
     featureLogTitle: "Feature Log",
     phase: "Phase {{number}}",
     features: {
+      phase28Title: "Open on the current calendar month",
+      phase28Desc:
+        "Web and iOS dashboards open on the current calendar month from today's date. If that month has no statements yet, they still select that month rather than a later billing month. Card charges after the closing day stay on the next bill.",
       phase27Title: "Full month list and current-month open",
       phase27Desc:
         "The dashboard month list now includes every stored month. Web and iOS open on the current calendar month when that month has statements, otherwise the newest available month. Card charges after the closing day stay on the next bill.",

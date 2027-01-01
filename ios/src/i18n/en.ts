@@ -439,6 +439,9 @@ const en = {
       phase26Title: "API Access on iOS",
       phase26Desc:
         "The iOS drawer now includes API access after Manage Months. Signed-in users can create a token with the default read scope, optionally allow category updates, copy the secret once, and list or revoke existing tokens.",
+      phase28Title: "Open on the current calendar month",
+      phase28Desc:
+        "Web and iOS dashboards open on the current calendar month from today's date. If that month has no statements yet, they still select that month rather than a later billing month. Card charges after the closing day stay on the next bill.",
       phase27Title: "Full month list and current-month open",
       phase27Desc:
         "The dashboard month list now includes every stored month. Web and iOS open on the current calendar month when that month has statements, otherwise the newest available month. Card charges after the closing day stay on the next bill.",

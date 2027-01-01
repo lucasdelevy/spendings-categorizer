@@ -28,9 +28,7 @@ export function compareDatesDesc(a: string, b: string): number {
   return -compareDatesAsc(a, b);
 }
 
-/** Open on the current calendar month when it has data; otherwise the newest stored month. */
-export function pickOpenMonth(availableMonths: string[], currentMonth: string): string | undefined {
-  if (availableMonths.includes(currentMonth)) return currentMonth;
-  if (availableMonths.length === 0) return undefined;
-  return [...availableMonths].sort((a, b) => b.localeCompare(a))[0];
+/** Open on the current calendar month, even when that month has no stored statements. */
+export function pickOpenMonth(_availableMonths: string[], currentMonth: string): string {
+  return currentMonth;
 }

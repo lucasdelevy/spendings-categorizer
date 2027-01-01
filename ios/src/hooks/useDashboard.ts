@@ -126,15 +126,14 @@ export function useDashboard(authenticated: boolean) {
     }
     setInitializing(true);
     loadSavedMonths().then((items) => {
-      if (items.length > 0) {
-        const months = Array.from(
-          new Set(items.map((s) => s.id.split("#")[0])),
-        );
-        const openMonth = pickOpenMonth(months, currentYearMonth());
-        if (openMonth) setSelectedMonth(openMonth);
-        return;
+      const months = Array.from(
+        new Set(items.map((s) => s.id.split("#")[0])),
+      );
+      const openMonth = pickOpenMonth(months, currentYearMonth());
+      setSelectedMonth(openMonth);
+      if (!months.includes(openMonth)) {
+        setInitializing(false);
       }
-      setInitializing(false);
     });
   }, [authenticated, loadSavedMonths]);
 
