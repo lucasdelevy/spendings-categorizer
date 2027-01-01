@@ -323,6 +323,8 @@ const ptBR = {
     merchant: "Estabelecimento",
     category: "Categoria",
     installment: "Parcela",
+    installmentFirst: "Primeira parcela",
+    installmentLater: "Parcela seguinte",
     amount: "Valor",
     actions: "Ações",
     hide: "Ocultar",
@@ -365,6 +367,9 @@ const ptBR = {
     featureLogTitle: "Histórico de Funcionalidades",
     phase: "Fase {{number}}",
     features: {
+      phase29Title: "Ocultar parcelas seguintes",
+      phase29Desc:
+        "A lista de transações do painel pode ocultar parcelas seguintes do cartão (2/6, 3/4 e assim por diante) e manter compras à vista e primeiras parcelas visíveis. Primeira e demais parcelas usam marcas diferentes. Totais do resumo e gráficos continuam na fatura completa.",
       phase28Title: "Abrir no mês civil atual",
       phase28Desc:
         "Os painéis web e iOS abrem no mês civil atual a partir da data de hoje. Se esse mês ainda não tiver extratos, eles continuam nesse mês em vez de uma fatura posterior. Compras de cartão depois do fechamento continuam na fatura seguinte.",
@@ -478,6 +483,8 @@ const ptBR = {
     date: "Data",
     custom: "Personalizado",
     member: "Membro",
+    installments: "Parcelas",
+    hideLaterInstallments: "Ocultar parcelas seguintes",
   },
 
   apiAccess: {

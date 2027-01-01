@@ -9,7 +9,7 @@ import type {
   Transaction,
   TransactionOrigin,
 } from "@aletheia/shared";
-import { cleanPayeeName, getCategoryColorFromConfig } from "@aletheia/shared";
+import { cleanPayeeName, getCategoryColorFromConfig, installmentKind } from "@aletheia/shared";
 import { formatBRL, resolveLocale } from "../i18n";
 import { useTheme } from "../theme/ThemeContext";
 import { Card } from "./ui";
@@ -147,13 +147,14 @@ export function TransactionCard({
   onOpenModal,
 }: TransactionCardProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const swipeableRef = useRef<Swipeable>(null);
   const isHidden = !!tx.hidden;
   const canTag = hasActions && !isHidden;
   const canSwipe = !!onHide || canTag;
   const categoryColor = getCategoryColorFromConfig(category, catConfig ?? null);
   const accountName = tx.accountId ? accountNameMap?.get(tx.accountId) : undefined;
+  const parcelKind = installmentKind(tx.installment);
   const amountColor = isHidden
     ? colors.textMuted
     : tx.amount >= 0
@@ -220,11 +221,23 @@ export function TransactionCard({
           {accountName ? (
             <MetaChip label={accountName} backgroundColor={colors.border} color={colors.textMuted} />
           ) : null}
-          {layout.showInstallment && tx.installment ? (
+          {layout.showInstallment && parcelKind !== "none" ? (
             <MetaChip
               label={tx.installment}
-              backgroundColor={colors.primaryMutedBg}
-              color={colors.primaryText}
+              backgroundColor={
+                parcelKind === "first"
+                  ? colors.primaryMutedBg
+                  : isDark
+                    ? "#78350f"
+                    : "#fef3c7"
+              }
+              color={
+                parcelKind === "first"
+                  ? colors.primaryText
+                  : isDark
+                    ? "#fcd34d"
+                    : "#b45309"
+              }
             />
           ) : null}
         </View>

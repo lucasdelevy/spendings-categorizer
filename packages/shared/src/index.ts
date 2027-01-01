@@ -9,3 +9,4 @@ export * from "./engine/ignore";
 export * from "./utils/dates";
 export * from "./utils/limits";
 export * from "./utils/payee";
+export * from "./utils/installments";

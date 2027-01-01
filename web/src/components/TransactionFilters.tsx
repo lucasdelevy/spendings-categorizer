@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { resolveLocale } from "../i18n";
-import { parseDateToNum } from "@aletheia/shared";
+import { isLaterInstallment, parseDateToNum } from "@aletheia/shared";
 import type { Transaction } from "@aletheia/shared";
 
 export interface FilterState {
@@ -10,6 +10,7 @@ export interface FilterState {
   dateStart: string;
   dateEnd: string;
   selectedOwners: Set<string>;
+  hideLaterInstallments: boolean;
 }
 
 export const EMPTY_FILTERS: FilterState = {
@@ -18,6 +19,7 @@ export const EMPTY_FILTERS: FilterState = {
   dateStart: "",
   dateEnd: "",
   selectedOwners: new Set(),
+  hideLaterInstallments: false,
 };
 
 interface OwnerOption {
@@ -38,7 +40,8 @@ export function filtersActive(f: FilterState): boolean {
     f.amountMax !== "" ||
     f.dateStart !== "" ||
     f.dateEnd !== "" ||
-    f.selectedOwners.size > 0
+    f.selectedOwners.size > 0 ||
+    f.hideLaterInstallments
   );
 }
 
@@ -71,6 +74,10 @@ export function matchesFilters(t: Transaction, f: FilterState): boolean {
   if (f.selectedOwners.size > 0) {
     const ownerId = t.uploadedBy?.userId ?? "__none__";
     if (!f.selectedOwners.has(ownerId)) return false;
+  }
+
+  if (f.hideLaterInstallments && isLaterInstallment(t.installment)) {
+    return false;
   }
 
   return true;
@@ -377,6 +384,20 @@ export default function TransactionFilters({
                   onSelect={(start, end) => patch({ dateStart: start, dateEnd: end })}
                 />
               )}
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                {t("filters.installments")}
+              </label>
+              <button
+                type="button"
+                onClick={() => patch({ hideLaterInstallments: !filters.hideLaterInstallments })}
+                className={`${pillBase} ${filters.hideLaterInstallments ? pillActive : pillInactive}`}
+                aria-pressed={filters.hideLaterInstallments}
+              >
+                {t("filters.hideLaterInstallments")}
+              </button>
             </div>
 
             {owners.length > 0 && (

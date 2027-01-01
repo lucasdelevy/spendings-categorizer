@@ -368,6 +368,15 @@ Key changes:
 - Web `App.tsx` and iOS `useDashboard` pick the open month with `pickOpenMonth`: current calendar month if present, else the newest stored month.
 - Production listing stays truncated until the statements Lambda, and any Lambda that lists statements such as categories, is updated with this code.
 
+## Phase 29: Hide later installments
+
+The dashboard transaction list mixed one-off charges, first parcels, and later parcels from earlier purchases. Web and iOS now have a filter that hides later parcels (`N/M` where `N > 1`) and keeps non-installment rows and first parcels (`1/M`) visible. The filter starts off, so the full list still shows. First parcels use an indigo tag and later parcels use an amber tag. Summary totals, the pie chart, and the daily chart stay on the full bill, matching the other list filters. Category header totals inside the table follow the filtered rows.
+
+Key changes:
+- Shared `isLaterInstallment` / `installmentKind` parse the stored `installment` field.
+- Web and iOS `TransactionFilters` add a hide-later-installments control used by both All and By Category lists.
+- Web installment cells and iOS installment chips mark first parcels differently from later parcels.
+
 ## Phase 28: Dashboard opens on the current calendar month
 
 After the full month list landed, a later billing month could still win. Future card installments are stored under February 2027, so a client that opened the newest stored month showed February on 1 January 2027. Web and iOS now open the current calendar month from today's date. If that month has no statement yet, they still select that calendar month rather than a later billing month. Card closing-day billing assignment is unchanged.

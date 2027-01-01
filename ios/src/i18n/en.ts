@@ -316,6 +316,8 @@ const en = {
     merchant: "Merchant",
     category: "Category",
     installment: "Installment",
+    installmentFirst: "First installment",
+    installmentLater: "Later installment",
     amount: "Amount",
     actions: "Actions",
     hide: "Hide",
@@ -439,6 +441,9 @@ const en = {
       phase26Title: "API Access on iOS",
       phase26Desc:
         "The iOS drawer now includes API access after Manage Months. Signed-in users can create a token with the default read scope, optionally allow category updates, copy the secret once, and list or revoke existing tokens.",
+      phase29Title: "Hide later installments",
+      phase29Desc:
+        "The dashboard transaction list can hide later card parcels (2/6, 3/4, and so on) while keeping one-off charges and first parcels visible. First and later parcels use different tags. Summary totals and charts stay on the full bill.",
       phase28Title: "Open on the current calendar month",
       phase28Desc:
         "Web and iOS dashboards open on the current calendar month from today's date. If that month has no statements yet, they still select that month rather than a later billing month. Card charges after the closing day stay on the next bill.",
@@ -471,6 +476,8 @@ const en = {
     date: "Date",
     custom: "Custom",
     member: "Member",
+    installments: "Installments",
+    hideLaterInstallments: "Hide later installments",
   },
 
   apiAccess: {
