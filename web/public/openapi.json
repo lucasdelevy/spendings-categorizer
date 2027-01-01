@@ -122,7 +122,7 @@
       "get": {
         "tags": ["Statements"],
         "summary": "List saved statements",
-        "description": "Family members read `FAMILY#<familyId>`; solo users read `USER#<userId>`. Family lists merge every member's month records.",
+        "description": "Family members read `FAMILY#<familyId>`; solo users read `USER#<userId>`. Family lists merge every member's month records. The query follows DynamoDB pagination and returns every stored month.",
         "security": [{ "sessionJwt": [] }, { "patRead": ["read"] }],
         "responses": { "200": { "description": "Statement list" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
       },

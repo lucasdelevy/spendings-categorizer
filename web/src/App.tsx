@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { StatementType, StatementResult, CategorySummary, CategoryConfig } from "@aletheia/shared";
-import { limitProgress, parseCSV, processBankCSV, processCardCSV, processFamilyStatements, toEngineConfig, compareDatesDesc, removeIgnoredFromResult } from "@aletheia/shared";
+import { limitProgress, parseCSV, processBankCSV, processCardCSV, processFamilyStatements, toEngineConfig, compareDatesDesc, removeIgnoredFromResult, pickOpenMonth } from "@aletheia/shared";
 import { useCategoryConfig } from "./hooks/useCategoryConfig";
 import { useAuth } from "./auth/AuthContext";
 import { canManageFamily } from "./auth/permissions";
@@ -198,8 +198,9 @@ export default function App() {
       if (items.length > 0) {
         const months = Array.from(
           new Set(items.map((s) => s.id.split("#")[0])),
-        ).sort((a, b) => b.localeCompare(a));
-        setSelectedMonth(months[0]);
+        );
+        const openMonth = pickOpenMonth(months, currentYearMonth());
+        if (openMonth) setSelectedMonth(openMonth);
       }
     });
   }, [user, loadSavedMonths]);

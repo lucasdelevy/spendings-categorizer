@@ -57,46 +57,47 @@ export async function getStatementByFullSK(
   return record;
 }
 
+async function queryActiveStatements(
+  pk: string,
+  prefix: string,
+): Promise<StatementRecord[]> {
+  const items: StatementRecord[] = [];
+  let exclusiveStartKey: Record<string, unknown> | undefined;
+
+  do {
+    const result = await docClient.send(
+      new QueryCommand({
+        TableName: TABLE_NAME,
+        KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+        FilterExpression: "attribute_not_exists(#st) OR #st = :active",
+        ExpressionAttributeNames: { "#st": "status" },
+        ExpressionAttributeValues: {
+          ":pk": pk,
+          ":prefix": prefix,
+          ":active": "active",
+        },
+        ExclusiveStartKey: exclusiveStartKey,
+      }),
+    );
+    items.push(...((result.Items as StatementRecord[]) ?? []));
+    exclusiveStartKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+  } while (exclusiveStartKey);
+
+  return items;
+}
+
 export async function getMonthStatements(
   userId: string,
   yearMonth: string,
   familyId?: string,
 ): Promise<StatementRecord[]> {
   const pk = familyId ? `FAMILY#${familyId}` : `USER#${userId}`;
-
-  const result = await docClient.send(
-    new QueryCommand({
-      TableName: TABLE_NAME,
-      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
-      FilterExpression: "attribute_not_exists(#st) OR #st = :active",
-      ExpressionAttributeNames: { "#st": "status" },
-      ExpressionAttributeValues: {
-        ":pk": pk,
-        ":prefix": `STMT#${yearMonth}#`,
-        ":active": "active",
-      },
-    }),
-  );
-  return (result.Items as StatementRecord[]) ?? [];
+  return queryActiveStatements(pk, `STMT#${yearMonth}#`);
 }
 
 export async function listStatements(userId: string, familyId?: string): Promise<StatementRecord[]> {
   const pk = familyId ? `FAMILY#${familyId}` : `USER#${userId}`;
-
-  const result = await docClient.send(
-    new QueryCommand({
-      TableName: TABLE_NAME,
-      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
-      FilterExpression: "attribute_not_exists(#st) OR #st = :active",
-      ExpressionAttributeNames: { "#st": "status" },
-      ExpressionAttributeValues: {
-        ":pk": pk,
-        ":prefix": "STMT#",
-        ":active": "active",
-      },
-    }),
-  );
-  return (result.Items as StatementRecord[]) ?? [];
+  return queryActiveStatements(pk, "STMT#");
 }
 
 export async function softDeleteByFullSK(pk: string, sk: string): Promise<void> {

@@ -7,7 +7,7 @@ import type {
   StatementResult,
   StatementType,
 } from "@aletheia/shared";
-import { compareDatesDesc } from "@aletheia/shared";
+import { compareDatesDesc, pickOpenMonth } from "@aletheia/shared";
 import { currentYearMonth, type SavedStatementItem } from "../utils";
 
 interface RemoteStatement {
@@ -129,8 +129,9 @@ export function useDashboard(authenticated: boolean) {
       if (items.length > 0) {
         const months = Array.from(
           new Set(items.map((s) => s.id.split("#")[0])),
-        ).sort((a, b) => b.localeCompare(a));
-        setSelectedMonth(months[0]);
+        );
+        const openMonth = pickOpenMonth(months, currentYearMonth());
+        if (openMonth) setSelectedMonth(openMonth);
         return;
       }
       setInitializing(false);
