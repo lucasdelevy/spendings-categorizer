@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { CategorySummary, StatementType, CategoryConfig, Transaction, TransactionOrigin, UploadedBy, Account } from "@aletheia/shared";
-import { getCategoryColorFromConfig, limitProgress, limitColor, effectiveMonthlyLimit, compareDatesDesc, cleanPayeeName } from "@aletheia/shared";
+import { getCategoryColorFromConfig, limitProgress, limitColor, effectiveMonthlyLimit, compareDatesDesc, cleanPayeeName, installmentKind } from "@aletheia/shared";
 import { formatBRL, resolveLocale } from "../i18n";
 import TransactionActionModal from "./TransactionActionModal";
 import type { RecategorizePayload, RenamePayload, IgnorePayload } from "./TransactionActionModal";
@@ -79,6 +79,27 @@ function UploaderAvatar({ uploadedBy }: { uploadedBy?: UploadedBy }) {
         referrerPolicy="no-referrer"
       />
     </div>
+  );
+}
+
+function InstallmentBadge({ installment }: { installment: string }) {
+  const { t } = useTranslation();
+  const kind = installmentKind(installment);
+  if (kind === "none") {
+    return <span className="text-gray-400 dark:text-gray-500">—</span>;
+  }
+  const first = kind === "first";
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none ${
+        first
+          ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300"
+          : "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
+      }`}
+      title={first ? t("table.installmentFirst") : t("table.installmentLater")}
+    >
+      {installment}
+    </span>
   );
 }
 
@@ -181,8 +202,8 @@ function TransactionRow({
         {formatBRL(tx.amount)}
       </td>
       {showInstallmentCell && (
-        <td className="px-4 py-2 text-gray-500 dark:text-gray-400">
-          {tx.installment || "—"}
+        <td className="px-4 py-2">
+          <InstallmentBadge installment={tx.installment} />
         </td>
       )}
       {(hasActions || onHide) && (

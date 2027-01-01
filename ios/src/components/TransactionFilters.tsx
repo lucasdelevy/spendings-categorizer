@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { parseDateToNum } from "@aletheia/shared";
+import { isLaterInstallment, parseDateToNum } from "@aletheia/shared";
 import type { Transaction } from "@aletheia/shared";
 import { resolveLocale } from "../i18n";
 import { useTheme } from "../theme/ThemeContext";
@@ -13,6 +13,7 @@ export interface FilterState {
   dateStart: string;
   dateEnd: string;
   selectedOwners: Set<string>;
+  hideLaterInstallments: boolean;
 }
 
 export const EMPTY_FILTERS: FilterState = {
@@ -21,6 +22,7 @@ export const EMPTY_FILTERS: FilterState = {
   dateStart: "",
   dateEnd: "",
   selectedOwners: new Set(),
+  hideLaterInstallments: false,
 };
 
 interface OwnerOption {
@@ -59,7 +61,8 @@ export function filtersActive(f: FilterState): boolean {
     f.amountMax !== "" ||
     f.dateStart !== "" ||
     f.dateEnd !== "" ||
-    f.selectedOwners.size > 0
+    f.selectedOwners.size > 0 ||
+    f.hideLaterInstallments
   );
 }
 
@@ -92,6 +95,10 @@ export function matchesFilters(t: Transaction, f: FilterState): boolean {
   if (f.selectedOwners.size > 0) {
     const ownerId = t.uploadedBy?.userId ?? "__none__";
     if (!f.selectedOwners.has(ownerId)) return false;
+  }
+
+  if (f.hideLaterInstallments && isLaterInstallment(t.installment)) {
+    return false;
   }
 
   return true;
@@ -305,6 +312,17 @@ export default function TransactionFilters({ filters, onChange, owners }: Props)
             onSelect={(start, end) => patch({ dateStart: start, dateEnd: end })}
           />
         )}
+
+        <Text style={[styles.sectionLabel, { color: colors.textMuted, marginTop: 16 }]}>
+          {t("filters.installments")}
+        </Text>
+        <View style={styles.presetRow}>
+          <FilterChip
+            label={t("filters.hideLaterInstallments")}
+            active={filters.hideLaterInstallments}
+            onPress={() => patch({ hideLaterInstallments: !filters.hideLaterInstallments })}
+          />
+        </View>
 
         {owners.length > 0 && (
           <>

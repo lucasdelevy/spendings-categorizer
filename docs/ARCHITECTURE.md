@@ -103,6 +103,8 @@ Both modes write `SK = STMT#<YYYYMM>#<type>#<timestamp>`. Each save appends a ne
 
 Web and iOS dashboards open on the current calendar month from today's date. If that month has no stored statements, they still select that calendar month rather than a later billing month. Card charges after a card's closing day stay on the next billing month; the dashboard month is that billing month, and purchase dates are unchanged.
 
+The dashboard transaction list can filter by amount, date, family member, and later installments. The later-installment filter hides rows whose stored `installment` is `N/M` with `N > 1`. Non-installment rows and first parcels (`1/M`) stay visible. The filter starts off. Summary totals, the pie chart, and the daily chart stay on the full bill. Category header totals inside the table follow the filtered rows. First parcels use an indigo tag; later parcels use an amber tag.
+
 ## Authentication Flow
 
 1. Web loads Google Identity Services (plus an email/password form). iOS can use Sign in with Apple, Google, or the same email form.
